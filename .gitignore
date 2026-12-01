@@ -1,0 +1,8 @@
+target/
+.rusty/
+legacy_src/
+legacy_tests/
+__pycache__/
+*.pyc
+*.rcache
+

@@ -1,0 +1,18 @@
+{
+  "iconDefinitions": {
+    "_rusty_file": {
+      "iconPath": "./images/rusty-file.png"
+    }
+  },
+  "fileExtensions": {
+    "rusty": "_rusty_file"
+  },
+  "languageIds": {
+    "rusty": "_rusty_file"
+  },
+  "fileNames": {
+    "rusty.toml": "_rusty_file",
+    "rusty.lock": "_rusty_file"
+  }
+}
+

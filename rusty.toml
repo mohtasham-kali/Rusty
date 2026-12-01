@@ -1,0 +1,15 @@
+[package]
+name = "RustyPy"
+version = "0.1.0"
+edition = "2026"
+description = "A Rusty hybrid application: RustyPy"
+entry = "src/main.rusty"
+authors = []
+
+[dependencies.rust]
+flask = "*"
+pygame = "*"
+
+[dependencies.python]
+
+[dependencies.rusty]

@@ -1,0 +1,38 @@
+// 04_arena_lazy_memory.rusty
+// Demonstrates ultra-low RAM usage using Rusty's MemoryArena allocator
+// and LazyRange iterators that evaluate without materializing full collections in memory.
+
+struct MemoryReport {
+    range_length: int,
+    arena_allocations: int,
+    allocated_bytes: int,
+}
+
+async def test_lazy_memory() -> MemoryReport {
+    print("--- Memory Arena & Lazy Iterators Demo ---")
+
+    // 1. Lazy range: 1,000,000 integers evaluated on-the-fly with 0 allocation overhead
+    let r = range(0, 1000000)
+    let total_elements = len(r)
+    print("Lazy range created for", total_elements, "items with zero heap allocation")
+
+    // 2. Arena allocation: chunked bump allocation for high-churn temporary buffers
+    let _offset1 = arena_alloc("Rusty compact string token #1")
+    let _offset2 = arena_alloc("Rusty compact string token #2")
+    let _offset3 = arena_alloc("Rusty compact string token #3")
+
+    let stats = arena_stats()
+    print("Arena Stats: allocated", stats.allocated_bytes, "bytes across", stats.total_chunks, "chunks")
+
+    return MemoryReport {
+        range_length: total_elements,
+        arena_allocations: stats.allocation_count,
+        allocated_bytes: stats.allocated_bytes,
+    }
+}
+
+async def main() {
+    let report = await test_lazy_memory()
+    print("Report:", report)
+}
+

@@ -1,0 +1,47 @@
+// 02_python_interop_math.rusty
+// Demonstrates seamless Python ecosystem interoperability (importing math/numpy),
+// calling Python functions from Rusty with automatic GIL acquisition and release.
+
+py import math
+
+struct MathAnalysis {
+    original_sum: int,
+    sqrt_val: float,
+    log_val: float,
+    factorial_sample: int,
+}
+
+async def analyze_numbers(limit: int) -> MathAnalysis {
+    print("--- Python Ecosystem Interop Demo ---")
+    
+    // Pure Rust accumulator
+    let mut total = 0
+    let mut i = 1
+    while i <= limit {
+        total = total + i
+        i = i + 1
+    }
+    print("Sum of 1..", limit, "=", total, sep=" ")
+
+    // Call Python's standard math library
+    let s_val = py math.sqrt(total)
+    let l_val = py math.log(total)
+    let f_val = py math.factorial(10)
+
+    print("Python math.sqrt =", s_val)
+    print("Python math.log  =", l_val)
+    print("Python math.factorial(10) =", f_val)
+
+    return MathAnalysis {
+        original_sum: total,
+        sqrt_val: s_val,
+        log_val: l_val,
+        factorial_sample: f_val,
+    }
+}
+
+async def main() {
+    let result = await analyze_numbers(100)
+    print("Analysis Complete: Sqrt is", result.sqrt_val)
+}
+

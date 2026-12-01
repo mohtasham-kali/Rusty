@@ -1,0 +1,62 @@
+{
+  "name": "rusty-language",
+  "displayName": "Rusty Language Support",
+  "description": "Syntax highlighting, language configuration, and file icons for Rusty (*.rusty)",
+  "version": "0.1.0",
+  "publisher": "mohtasham-kali",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mohtasham-kali/rusty"
+  },
+  "homepage": "https://github.com/mohtasham-kali/rusty#readme",
+  "bugs": {
+    "url": "https://github.com/mohtasham-kali/rusty/issues"
+  },
+  "icon": "images/rusty-icon.png",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "rusty",
+    "rust",
+    "python",
+    "hybrid"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "rusty",
+        "aliases": [
+          "Rusty",
+          "rusty"
+        ],
+        "extensions": [
+          ".rusty"
+        ],
+        "icon": {
+          "light": "./images/rusty-file.png",
+          "dark": "./images/rusty-file.png"
+        },
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "rusty",
+        "scopeName": "source.rusty",
+        "path": "./syntaxes/rusty.tmLanguage.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "rusty-file-icons",
+        "label": "Rusty File Icons",
+        "path": "./rusty-icon-theme.json"
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/x-rusty">
+    <comment>Rusty hybrid source file</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.rusty"/>
+    <icon name="text-x-rusty"/>
+  </mime-type>
+</mime-info>
+

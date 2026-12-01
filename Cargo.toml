@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "rusty-core",
+    "rusty-cli",
+    "rusty-pm",
+]
+resolver = "2"

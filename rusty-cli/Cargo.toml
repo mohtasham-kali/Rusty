@@ -1,0 +1,23 @@
+[package]
+name = "rusty-cli"
+version = "0.1.0"
+edition = "2021"
+authors = ["mohtasham-kali"]
+description = "Command-line interface for the Rusty hybrid programming language (*.rusty)"
+license = "MIT"
+repository = "https://github.com/mohtasham-kali/rusty"
+homepage = "https://github.com/mohtasham-kali/rusty"
+readme = "../README.md"
+keywords = ["rusty", "cli", "python", "compiler", "runtime"]
+categories = ["command-line-utilities", "compilers", "development-tools"]
+
+[[bin]]
+name = "rusty"
+path = "src/main.rs"
+
+[dependencies]
+rusty-core = { version = "0.1.0", path = "../rusty-core" }
+clap = { version = "4.6", features = ["derive"] }
+tokio = { version = "1.49", features = ["rt", "macros"] }
+anyhow = "1.0"
+serde_json = "1.0"

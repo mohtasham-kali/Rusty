@@ -1,0 +1,32 @@
+[package]
+name = "my-api"
+version = "0.1.0"
+edition = "2026"
+description = "A Rusty hybrid application: my-api"
+entry = "src/main.rusty"
+authors = []
+
+[dependencies.rust]
+serde = "*"
+tokio = "1.0"
+
+[dependencies.python]
+annotated-doc = ">=0.0.7"
+annotated-types = ">=0.8.0"
+anyio = ">=4.16.0"
+click = ">=8.5.1"
+fastapi = ">=0.110.0"
+h11 = ">=0.16.0"
+idna = ">=3.20"
+numpy = ">=1.26.0"
+opentelemetry-api = ">=1.45.2"
+pydantic = ">=2.14.4"
+pydantic-core = ">=2.50.5"
+requests = "*"
+rusty-py-bridge = ">=0.1.0"
+starlette = ">=1.10.0"
+typing-extensions = ">=4.16.0"
+typing-inspection = ">=0.4.5"
+uvicorn = ">=0.28.0"
+
+[dependencies.rusty]

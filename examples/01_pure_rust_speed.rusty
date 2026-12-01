@@ -1,0 +1,57 @@
+// 01_pure_rust_speed.rusty
+// Demonstrates pure Rust speed with zero Python interpreter initialization,
+// compact memory structs, and single-threaded cooperative Tokio async.
+
+struct BenchmarkResult {
+    prime_count: int,
+    iterations: int,
+    elapsed_ms: float,
+    status: str,
+}
+
+def compute_primes(limit: int) -> int {
+    let mut count = 0
+    let mut n = 2
+    while n <= limit {
+        let mut is_prime = true
+        let mut d = 2
+        while d * d <= n {
+            if n % d == 0 {
+                is_prime = false
+                break
+            }
+            d = d + 1
+        }
+        if is_prime {
+            count = count + 1
+        }
+        n = n + 1
+    }
+    return count
+}
+
+async def run_benchmark() -> BenchmarkResult {
+    print("--- Pure Rust Execution (Zero Python Startup Overhead) ---")
+    let t0 = time_now_ms()
+    
+    let limit = 20000
+    let primes = compute_primes(limit)
+    
+    let t1 = time_now_ms()
+    let elapsed = t1 - t0
+
+    print("Found", primes, "primes under", limit, "in", elapsed, "ms")
+
+    return BenchmarkResult {
+        prime_count: primes,
+        iterations: limit,
+        elapsed_ms: elapsed,
+        status: "complete",
+    }
+}
+
+async def main() {
+    let res = await run_benchmark()
+    print("Benchmark result:", res)
+}
+

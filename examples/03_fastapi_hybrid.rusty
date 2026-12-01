@@ -1,0 +1,52 @@
+// 03_fastapi_hybrid.rusty
+// Demonstrates hosting and executing FastAPI services inside a Rusty hybrid script,
+// offloading intensive compute tasks to native Rust while utilizing Python web routing.
+
+py import math
+
+struct MicroserviceConfig {
+    service_name: str,
+    port: int,
+    worker_threads: int,
+}
+
+def high_throughput_kernel(batch_size: int) -> int {
+    let mut acc = 0
+    let mut j = 0
+    while j < batch_size {
+        acc = acc + (j % 7)
+        j = j + 1
+    }
+    return acc
+}
+
+async def start_hybrid_service(config: MicroserviceConfig) {
+    print("Starting service:", config.service_name, "on port", config.port)
+    print("Worker threads allocated:", config.worker_threads, "(Single-threaded Tokio cooperative runtime)")
+
+    // Execute Python block to configure FastAPI app
+    py {
+        from fastapi import FastAPI
+        app = FastAPI(title="Rusty-FastAPI Microservice")
+
+        @app.get("/health")
+        def health():
+            return {"status": "ok", "engine": "Rusty"}
+
+        print("✔ FastAPI application instance created and routes registered successfully.")
+    }
+
+    // Call native Rust kernel
+    let kernel_result = high_throughput_kernel(50000)
+    print("Native Rust kernel processed 50,000 items -> result:", kernel_result)
+}
+
+async def main() {
+    let config = MicroserviceConfig {
+        service_name: "Rusty-FastAPI-Gateway",
+        port: 8080,
+        worker_threads: 1,
+    }
+    await start_hybrid_service(config)
+}
+

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["maturin>=1.4,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "rusty-lang"
+version = "0.1.0"
+description = "Rusty hybrid programming language CLI, runtime, and Python import hook (*.rusty)"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "mohtasham-kali" }]
+requires-python = ">=3.9"
+keywords = ["rusty", "rust", "python", "hybrid-language", "fastapi"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Software Development :: Compilers",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/mohtasham-kali/rusty"
+Repository = "https://github.com/mohtasham-kali/rusty"
+Issues = "https://github.com/mohtasham-kali/rusty/issues"
+
+[project.scripts]
+rusty-py-bridge = "rusty_py_bridge.cli:main"
+
+[tool.maturin]
+bindings = "bin"
+manifest-path = "../rusty-cli/Cargo.toml"
+python-source = "."
+strip = true

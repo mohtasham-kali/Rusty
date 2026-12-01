@@ -1,0 +1,4 @@
+.rusty/
+__pycache__/
+*.pyc
+*.rcache
