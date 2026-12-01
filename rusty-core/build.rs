@@ -50,7 +50,10 @@ fn main() {
 
     // 1. Prefer python3-config on Unix hosts when not targeting Windows
     if !target.contains("windows") {
-        if let Ok(output) = Command::new("python3-config").args(["--embed", "--ldflags"]).output() {
+        if let Ok(output) = Command::new("python3-config")
+            .args(["--embed", "--ldflags"])
+            .output()
+        {
             if output.status.success() {
                 let flags = String::from_utf8_lossy(&output.stdout);
                 for flag in flags.split_whitespace() {
@@ -68,11 +71,7 @@ fn main() {
     // 2. Cross-platform fallback via python3 / python sysconfig
     if !linked {
         let py_exec = env::var("PYTHON_SYS_EXECUTABLE").ok();
-        let candidates = [
-            py_exec.as_deref().unwrap_or(""),
-            "python3",
-            "python",
-        ];
+        let candidates = [py_exec.as_deref().unwrap_or(""), "python3", "python"];
         for bin in candidates {
             if !bin.is_empty() && try_python_sysconfig(bin) {
                 linked = true;

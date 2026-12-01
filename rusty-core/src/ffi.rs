@@ -5,7 +5,6 @@ use std::ffi::{c_char, c_int, CStr, CString};
 
 /// Clean C-compatible ABI (`extern "C"`) functions for future Flutter (`dart:ffi`),
 /// Electron (`napi-rs`), or WebAssembly integration.
-
 #[repr(C)]
 pub struct RustyValueHandle {
     pub inner: RustyValue,
@@ -17,12 +16,12 @@ pub extern "C" fn rusty_runtime_new() -> *mut RustyRuntime {
     Box::into_raw(rt)
 }
 
+/// # Safety
+/// `rt` must be a valid pointer returned by `rusty_runtime_new` or null.
 #[no_mangle]
-pub extern "C" fn rusty_runtime_free(rt: *mut RustyRuntime) {
+pub unsafe extern "C" fn rusty_runtime_free(rt: *mut RustyRuntime) {
     if !rt.is_null() {
-        unsafe {
-            drop(Box::from_raw(rt));
-        }
+        drop(Box::from_raw(rt));
     }
 }
 
@@ -35,8 +34,10 @@ pub extern "C" fn rusty_is_python_loaded() -> c_int {
     }
 }
 
+/// # Safety
+/// `rt`, `code`, and non-null `out_err` must be valid pointers.
 #[no_mangle]
-pub extern "C" fn rusty_eval(
+pub unsafe extern "C" fn rusty_eval(
     rt: *mut RustyRuntime,
     code: *const c_char,
     out_err: *mut *mut c_char,
@@ -45,19 +46,19 @@ pub extern "C" fn rusty_eval(
         return std::ptr::null_mut();
     }
 
-    let c_str = unsafe { CStr::from_ptr(code) };
+    let c_str = CStr::from_ptr(code);
     let code_str = match c_str.to_str() {
         Ok(s) => s,
         Err(e) => {
             if !out_err.is_null() {
                 let err_c = CString::new(format!("Invalid UTF-8: {}", e)).unwrap();
-                unsafe { *out_err = err_c.into_raw() };
+                *out_err = err_c.into_raw();
             }
             return std::ptr::null_mut();
         }
     };
 
-    let runtime = unsafe { &mut *rt };
+    let runtime = &mut *rt;
     match crate::execute_source(code_str, runtime, false) {
         Ok(val) => {
             let handle = Box::new(RustyValueHandle { inner: val });
@@ -66,15 +67,17 @@ pub extern "C" fn rusty_eval(
         Err(e) => {
             if !out_err.is_null() {
                 let err_c = CString::new(e).unwrap();
-                unsafe { *out_err = err_c.into_raw() };
+                *out_err = err_c.into_raw();
             }
             std::ptr::null_mut()
         }
     }
 }
 
+/// # Safety
+/// `rt`, `path`, and non-null `out_err` must be valid pointers.
 #[no_mangle]
-pub extern "C" fn rusty_run_file(
+pub unsafe extern "C" fn rusty_run_file(
     rt: *mut RustyRuntime,
     path: *const c_char,
     out_err: *mut *mut c_char,
@@ -83,13 +86,13 @@ pub extern "C" fn rusty_run_file(
         return -1;
     }
 
-    let c_path = unsafe { CStr::from_ptr(path) };
+    let c_path = CStr::from_ptr(path);
     let path_str = match c_path.to_str() {
         Ok(s) => s,
         Err(e) => {
             if !out_err.is_null() {
                 let err_c = CString::new(format!("Invalid path UTF-8: {}", e)).unwrap();
-                unsafe { *out_err = err_c.into_raw() };
+                *out_err = err_c.into_raw();
             }
             return -1;
         }
@@ -99,52 +102,54 @@ pub extern "C" fn rusty_run_file(
         Ok(c) => c,
         Err(e) => {
             if !out_err.is_null() {
-                let err_c = CString::new(format!("Cannot read file '{}': {}", path_str, e)).unwrap();
-                unsafe { *out_err = err_c.into_raw() };
+                let err_c =
+                    CString::new(format!("Cannot read file '{}': {}", path_str, e)).unwrap();
+                *out_err = err_c.into_raw();
             }
             return -1;
         }
     };
 
-    let runtime = unsafe { &mut *rt };
+    let runtime = &mut *rt;
     match crate::execute_source(&content, runtime, true) {
         Ok(_) => 0,
         Err(e) => {
             if !out_err.is_null() {
                 let err_c = CString::new(e).unwrap();
-                unsafe { *out_err = err_c.into_raw() };
+                *out_err = err_c.into_raw();
             }
             -1
         }
     }
 }
 
+/// # Safety
+/// `val` must be a valid pointer returned by `rusty_eval` or null.
 #[no_mangle]
-pub extern "C" fn rusty_value_to_json(val: *const RustyValueHandle) -> *mut c_char {
+pub unsafe extern "C" fn rusty_value_to_json(val: *const RustyValueHandle) -> *mut c_char {
     if val.is_null() {
         return std::ptr::null_mut();
     }
-    let handle = unsafe { &*val };
+    let handle = &*val;
     let json_val = handle.inner.to_json();
     let s = serde_json::to_string(&json_val).unwrap_or_default();
     CString::new(s).unwrap().into_raw()
 }
 
+/// # Safety
+/// `val` must be a valid pointer returned by `rusty_eval` or null.
 #[no_mangle]
-pub extern "C" fn rusty_value_free(val: *mut RustyValueHandle) {
+pub unsafe extern "C" fn rusty_value_free(val: *mut RustyValueHandle) {
     if !val.is_null() {
-        unsafe {
-            drop(Box::from_raw(val));
-        }
+        drop(Box::from_raw(val));
     }
 }
 
+/// # Safety
+/// `s` must be a valid CString pointer returned by this library or null.
 #[no_mangle]
-pub extern "C" fn rusty_string_free(s: *mut c_char) {
+pub unsafe extern "C" fn rusty_string_free(s: *mut c_char) {
     if !s.is_null() {
-        unsafe {
-            drop(CString::from_raw(s));
-        }
+        drop(CString::from_raw(s));
     }
 }
-

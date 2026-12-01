@@ -176,13 +176,19 @@ impl PythonBridge {
     }
 
     /// Invokes a function on a Python module or object
-    pub fn call(module_or_handle: usize, func_name: &str, args: &[RustyValue]) -> Result<RustyValue, String> {
+    pub fn call(
+        module_or_handle: usize,
+        func_name: &str,
+        args: &[RustyValue],
+    ) -> Result<RustyValue, String> {
         let _guard = GilGuard::acquire();
         unsafe {
             let obj = {
                 let reg = PYTHON_OBJECT_REGISTRY.lock().unwrap();
                 let map = reg.as_ref().ok_or("Python registry uninitialized")?;
-                let ptr_val = *map.get(&module_or_handle).ok_or_else(|| format!("Invalid Python object handle {}", module_or_handle))?;
+                let ptr_val = *map
+                    .get(&module_or_handle)
+                    .ok_or_else(|| format!("Invalid Python object handle {}", module_or_handle))?;
                 ptr_val as *mut PyObject
             };
 
@@ -253,6 +259,9 @@ impl PythonBridge {
     }
 
     /// Converts a compact RustyValue into a native Python object
+    ///
+    /// # Safety
+    /// Caller must hold the Python GIL.
     pub unsafe fn to_py_object(val: &RustyValue) -> Result<*mut PyObject, String> {
         match val {
             RustyValue::Nil => {
@@ -271,7 +280,7 @@ impl PythonBridge {
             RustyValue::List(l) => {
                 let items = l.lock().unwrap();
                 let list = PyList_New(items.len() as isize);
-                for (_idx, item) in items.iter().enumerate() {
+                for item in items.iter() {
                     let py_it = Self::to_py_object(item)?;
                     PyList_Append(list, py_it);
                     Py_DecRef(py_it);
@@ -299,7 +308,9 @@ impl PythonBridge {
                 }
                 Ok(dict)
             }
-            RustyValue::LazyRange { start, end, step, .. } => {
+            RustyValue::LazyRange {
+                start, end, step, ..
+            } => {
                 // Materialize lazy range into Python list only when sent to Python
                 let count = if *step > 0 {
                     ((*end - *start).max(0) / *step) as usize
@@ -328,16 +339,23 @@ impl PythonBridge {
             RustyValue::PyRef(id) => {
                 let reg = PYTHON_OBJECT_REGISTRY.lock().unwrap();
                 let map = reg.as_ref().ok_or("Python registry uninitialized")?;
-                let ptr_val = *map.get(id).ok_or_else(|| format!("Invalid Python handle {}", id))?;
+                let ptr_val = *map
+                    .get(id)
+                    .ok_or_else(|| format!("Invalid Python handle {}", id))?;
                 let obj = ptr_val as *mut PyObject;
                 Py_IncRef(obj);
                 Ok(obj)
             }
-            RustyValue::Function { .. } => Err("Cannot pass Rusty function closure directly to Python yet".into()),
+            RustyValue::Function { .. } => {
+                Err("Cannot pass Rusty function closure directly to Python yet".into())
+            }
         }
     }
 
     /// Converts a Python object into a compact native RustyValue
+    ///
+    /// # Safety
+    /// `py_obj` must be a valid borrowed or owned `PyObject` pointer with the GIL held.
     pub unsafe fn from_py_object(py_obj: *mut PyObject) -> RustyValue {
         if py_obj.is_null() {
             return RustyValue::Nil;

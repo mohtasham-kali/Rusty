@@ -50,7 +50,14 @@ impl RustyRuntime {
         // First register functions and structs
         for stmt in &prog.statements {
             match stmt {
-                Stmt::FnDef { name, is_async, params, defaults, body, .. } => {
+                Stmt::FnDef {
+                    name,
+                    is_async,
+                    params,
+                    defaults,
+                    body,
+                    ..
+                } => {
                     let fn_val = RustyValue::Function {
                         name: name.clone(),
                         is_async: *is_async,
@@ -77,35 +84,33 @@ impl RustyRuntime {
         }
 
         // If main() is defined, run it
-        if let Some(main_fn) = self.global_env.get("main") {
-            if let RustyValue::Function { body, is_async, .. } = main_fn {
-                if is_async {
-                    if let Some(rt) = self.tokio_rt.take() {
-                        let env = Environment::new_child(&self.global_env);
-                        let res = rt.block_on(async {
-                            // Release GIL during cooperative async execution
-                            PythonBridge::allow_threads(|| {
-                                for s in &body {
-                                    match self.exec_statement(s, &env)? {
-                                        ControlFlow::Return(v) => return Ok(v),
-                                        ControlFlow::None => {}
-                                        _ => break,
-                                    }
-                                }
-                                Ok(RustyValue::Nil)
-                            })
-                        });
-                        self.tokio_rt = Some(rt);
-                        return res;
-                    }
-                } else {
+        if let Some(RustyValue::Function { body, is_async, .. }) = self.global_env.get("main") {
+            if is_async {
+                if let Some(rt) = self.tokio_rt.take() {
                     let env = Environment::new_child(&self.global_env);
-                    for s in &body {
-                        match self.exec_statement(s, &env)? {
-                            ControlFlow::Return(v) => return Ok(v),
-                            ControlFlow::None => {}
-                            _ => break,
-                        }
+                    let res = rt.block_on(async {
+                        // Release GIL during cooperative async execution
+                        PythonBridge::allow_threads(|| {
+                            for s in &body {
+                                match self.exec_statement(s, &env)? {
+                                    ControlFlow::Return(v) => return Ok(v),
+                                    ControlFlow::None => {}
+                                    _ => break,
+                                }
+                            }
+                            Ok(RustyValue::Nil)
+                        })
+                    });
+                    self.tokio_rt = Some(rt);
+                    return res;
+                }
+            } else {
+                let env = Environment::new_child(&self.global_env);
+                for s in &body {
+                    match self.exec_statement(s, &env)? {
+                        ControlFlow::Return(v) => return Ok(v),
+                        ControlFlow::None => {}
+                        _ => break,
                     }
                 }
             }
@@ -114,7 +119,11 @@ impl RustyRuntime {
         Ok(RustyValue::Nil)
     }
 
-    pub fn exec_statement(&mut self, stmt: &Stmt, env: &Environment) -> Result<ControlFlow, String> {
+    pub fn exec_statement(
+        &mut self,
+        stmt: &Stmt,
+        env: &Environment,
+    ) -> Result<ControlFlow, String> {
         match stmt {
             Stmt::Let { name, init, .. } => {
                 let val = self.eval_expr(init, env)?;
@@ -160,7 +169,12 @@ impl RustyRuntime {
                 }
                 Ok(ControlFlow::None)
             }
-            Stmt::If { condition, then_branch, else_branch, .. } => {
+            Stmt::If {
+                condition,
+                then_branch,
+                else_branch,
+                ..
+            } => {
                 let cond = self.eval_expr(condition, env)?;
                 if cond.is_truthy() {
                     let child_env = Environment::new_child(env);
@@ -181,7 +195,9 @@ impl RustyRuntime {
                 }
                 Ok(ControlFlow::None)
             }
-            Stmt::While { condition, body, .. } => {
+            Stmt::While {
+                condition, body, ..
+            } => {
                 while self.eval_expr(condition, env)?.is_truthy() {
                     let child_env = Environment::new_child(env);
                     let mut broken = false;
@@ -203,10 +219,14 @@ impl RustyRuntime {
                 }
                 Ok(ControlFlow::None)
             }
-            Stmt::For { var, iter, body, .. } => {
+            Stmt::For {
+                var, iter, body, ..
+            } => {
                 let iter_val = self.eval_expr(iter, env)?;
                 let items: Vec<RustyValue> = match iter_val {
-                    RustyValue::LazyRange { start, end, step, .. } => {
+                    RustyValue::LazyRange {
+                        start, end, step, ..
+                    } => {
                         let range = LazyRange::new(start, end, step);
                         range.collect_list()
                     }
@@ -279,10 +299,18 @@ impl RustyRuntime {
                 } else if let Some(handle) = self.modules.get(name) {
                     Ok(RustyValue::PyRef(*handle))
                 } else {
-                    Err(format!("Undefined identifier '{}' at {}:{}", name, span.line, span.col))
+                    Err(format!(
+                        "Undefined identifier '{}' at {}:{}",
+                        name, span.line, span.col
+                    ))
                 }
             }
-            Expr::Binary { op, left, right, span } => {
+            Expr::Binary {
+                op,
+                left,
+                right,
+                span,
+            } => {
                 let l = self.eval_expr(left, env)?;
                 let r = self.eval_expr(right, env)?;
                 self.eval_binary_op(*op, l, r, span)
@@ -298,7 +326,12 @@ impl RustyRuntime {
                     UnaryOp::Not => Ok(RustyValue::Bool(!v.is_truthy())),
                 }
             }
-            Expr::Call { callee, args, kwargs, span } => {
+            Expr::Call {
+                callee,
+                args,
+                kwargs,
+                span,
+            } => {
                 // Check if calling built-in function
                 if let Expr::Identifier(ref name, _) = **callee {
                     if let Some(res) = self.call_builtin(name, args, kwargs, env)? {
@@ -308,7 +341,13 @@ impl RustyRuntime {
 
                 let callee_val = self.eval_expr(callee, env)?;
                 match callee_val {
-                    RustyValue::Function { name: fn_name, params, defaults, body, .. } => {
+                    RustyValue::Function {
+                        name: fn_name,
+                        params,
+                        defaults,
+                        body,
+                        ..
+                    } => {
                         let mut evaluated_args = Vec::with_capacity(args.len());
                         for a in args {
                             evaluated_args.push(self.eval_expr(a, env)?);
@@ -317,7 +356,10 @@ impl RustyRuntime {
                         let mut kw_map: HashMap<String, RustyValue> = HashMap::new();
                         for (k, v_expr) in kwargs {
                             if kw_map.contains_key(k) {
-                                return Err(format!("{}() got multiple values for keyword argument '{}'", fn_name, k));
+                                return Err(format!(
+                                    "{}() got multiple values for keyword argument '{}'",
+                                    fn_name, k
+                                ));
                             }
                             kw_map.insert(k.clone(), self.eval_expr(v_expr, env)?);
                         }
@@ -326,7 +368,10 @@ impl RustyRuntime {
                         for (i, p) in params.iter().enumerate() {
                             let arg_val = if let Some(pos_val) = evaluated_args.get(i) {
                                 if kw_map.contains_key(p) {
-                                    return Err(format!("{}() got multiple values for argument '{}'", fn_name, p));
+                                    return Err(format!(
+                                        "{}() got multiple values for argument '{}'",
+                                        fn_name, p
+                                    ));
                                 }
                                 pos_val.clone()
                             } else if let Some(kw_val) = kw_map.remove(p) {
@@ -340,7 +385,10 @@ impl RustyRuntime {
                         }
 
                         if let Some(extra_kw) = kw_map.keys().next() {
-                            return Err(format!("{}() got an unexpected keyword argument '{}'", fn_name, extra_kw));
+                            return Err(format!(
+                                "{}() got an unexpected keyword argument '{}'",
+                                fn_name, extra_kw
+                            ));
                         }
 
                         for s in &body {
@@ -359,10 +407,18 @@ impl RustyRuntime {
                         }
                         PythonBridge::call(handle, "__call__", &evaluated_args)
                     }
-                    _ => Err(format!("Cannot call non-function at {}:{}", span.line, span.col)),
+                    _ => Err(format!(
+                        "Cannot call non-function at {}:{}",
+                        span.line, span.col
+                    )),
                 }
             }
-            Expr::PyCall { module, func, args, span: _ } => {
+            Expr::PyCall {
+                module,
+                func,
+                args,
+                span: _,
+            } => {
                 let handle = if let Some(h) = self.modules.get(module) {
                     *h
                 } else {
@@ -378,15 +434,22 @@ impl RustyRuntime {
 
                 PythonBridge::call(handle, func, &evaluated_args)
             }
-            Expr::MemberAccess { object, member, span: _ } => {
+            Expr::MemberAccess {
+                object,
+                member,
+                span: _,
+            } => {
                 let obj = self.eval_expr(object, env)?;
                 match obj {
-                    RustyValue::Struct { fields, .. } => {
-                        fields.get(member).cloned().ok_or_else(|| format!("Field '{}' not found", member))
-                    }
+                    RustyValue::Struct { fields, .. } => fields
+                        .get(member)
+                        .cloned()
+                        .ok_or_else(|| format!("Field '{}' not found", member)),
                     RustyValue::Map(m) => {
                         let map = m.lock().unwrap();
-                        map.get(member).cloned().ok_or_else(|| format!("Key '{}' not found", member))
+                        map.get(member)
+                            .cloned()
+                            .ok_or_else(|| format!("Key '{}' not found", member))
                     }
                     RustyValue::PyRef(handle) => {
                         // Python attribute access
@@ -395,7 +458,11 @@ impl RustyRuntime {
                     _ => Err(format!("Cannot access member '{}' on {:?}", member, obj)),
                 }
             }
-            Expr::IndexAccess { object, index, span: _ } => {
+            Expr::IndexAccess {
+                object,
+                index,
+                span: _,
+            } => {
                 let obj = self.eval_expr(object, env)?;
                 let idx = self.eval_expr(index, env)?;
                 match obj {
@@ -407,7 +474,10 @@ impl RustyRuntime {
                             } else {
                                 i as usize
                             };
-                            items.get(u).cloned().ok_or_else(|| "Index out of bounds".into())
+                            items
+                                .get(u)
+                                .cloned()
+                                .ok_or_else(|| "Index out of bounds".into())
                         } else {
                             Err("List index must be an integer".into())
                         }
@@ -415,7 +485,9 @@ impl RustyRuntime {
                     RustyValue::Map(m) => {
                         let map = m.lock().unwrap();
                         if let RustyValue::String(k) = idx {
-                            map.get(&*k).cloned().ok_or_else(|| format!("Key '{}' not found", k))
+                            map.get(&*k)
+                                .cloned()
+                                .ok_or_else(|| format!("Key '{}' not found", k))
                         } else {
                             Err("Map key must be a string".into())
                         }
@@ -510,7 +582,12 @@ impl RustyRuntime {
                         "flush" => {
                             flush = v.is_truthy();
                         }
-                        _ => return Err(format!("'{}' is an invalid keyword argument for print()", k)),
+                        _ => {
+                            return Err(format!(
+                                "'{}' is an invalid keyword argument for print()",
+                                k
+                            ))
+                        }
                     }
                 }
 
@@ -560,7 +637,11 @@ impl RustyRuntime {
                     }
                     res
                 } else {
-                    values.iter().map(|v| format!("{}", v)).collect::<Vec<_>>().join(" ")
+                    values
+                        .iter()
+                        .map(|v| format!("{}", v))
+                        .collect::<Vec<_>>()
+                        .join(" ")
                 };
 
                 println!("{}", output);
@@ -598,7 +679,9 @@ impl RustyRuntime {
                     RustyValue::String(s) => s.len() as i64,
                     RustyValue::List(l) => l.lock().unwrap().len() as i64,
                     RustyValue::Map(m) => m.lock().unwrap().len() as i64,
-                    RustyValue::LazyRange { start, end, step, .. } => {
+                    RustyValue::LazyRange {
+                        start, end, step, ..
+                    } => {
                         if step > 0 {
                             (end - start).max(0) / step
                         } else {
@@ -611,7 +694,9 @@ impl RustyRuntime {
             }
             "time_now_ms" => {
                 let start = SystemTime::now();
-                let since = start.duration_since(UNIX_EPOCH).map_err(|e| e.to_string())?;
+                let since = start
+                    .duration_since(UNIX_EPOCH)
+                    .map_err(|e| e.to_string())?;
                 let ms = since.as_secs_f64() * 1000.0;
                 Ok(Some(RustyValue::Float(ms)))
             }
@@ -635,10 +720,22 @@ impl RustyRuntime {
             "arena_stats" => {
                 let stats = self.arena.stats();
                 let mut map = HashMap::new();
-                map.insert("allocated_bytes".to_string(), RustyValue::Int(stats.allocated_bytes as i64));
-                map.insert("total_chunks".to_string(), RustyValue::Int(stats.total_chunks as i64));
-                map.insert("allocation_count".to_string(), RustyValue::Int(stats.allocation_count as i64));
-                map.insert("peak_bytes".to_string(), RustyValue::Int(stats.peak_bytes as i64));
+                map.insert(
+                    "allocated_bytes".to_string(),
+                    RustyValue::Int(stats.allocated_bytes as i64),
+                );
+                map.insert(
+                    "total_chunks".to_string(),
+                    RustyValue::Int(stats.total_chunks as i64),
+                );
+                map.insert(
+                    "allocation_count".to_string(),
+                    RustyValue::Int(stats.allocation_count as i64),
+                );
+                map.insert(
+                    "peak_bytes".to_string(),
+                    RustyValue::Int(stats.peak_bytes as i64),
+                );
                 Ok(Some(RustyValue::map(map)))
             }
             "arena_alloc" => {
@@ -698,25 +795,27 @@ impl RustyRuntime {
                 (RustyValue::String(a), RustyValue::String(b)) => {
                     Ok(RustyValue::string(format!("{}{}", a, b)))
                 }
-                (RustyValue::String(a), other) => {
-                    Ok(RustyValue::string(format!("{}{}", a, other)))
-                }
-                (other, RustyValue::String(b)) => {
-                    Ok(RustyValue::string(format!("{}{}", other, b)))
-                }
+                (RustyValue::String(a), other) => Ok(RustyValue::string(format!("{}{}", a, other))),
+                (other, RustyValue::String(b)) => Ok(RustyValue::string(format!("{}{}", other, b))),
                 (RustyValue::List(a), RustyValue::List(b)) => {
                     let mut combined = a.lock().unwrap().clone();
                     combined.extend(b.lock().unwrap().clone());
                     Ok(RustyValue::list(combined))
                 }
-                (l, r) => Err(format!("Cannot add {:?} and {:?} at {}:{}", l, r, span.line, span.col)),
+                (l, r) => Err(format!(
+                    "Cannot add {:?} and {:?} at {}:{}",
+                    l, r, span.line, span.col
+                )),
             },
             BinOp::Sub => match (left, right) {
                 (RustyValue::Int(a), RustyValue::Int(b)) => Ok(RustyValue::Int(a - b)),
                 (RustyValue::Float(a), RustyValue::Float(b)) => Ok(RustyValue::Float(a - b)),
                 (RustyValue::Int(a), RustyValue::Float(b)) => Ok(RustyValue::Float(a as f64 - b)),
                 (RustyValue::Float(a), RustyValue::Int(b)) => Ok(RustyValue::Float(a - b as f64)),
-                (l, r) => Err(format!("Cannot subtract {:?} and {:?} at {}:{}", l, r, span.line, span.col)),
+                (l, r) => Err(format!(
+                    "Cannot subtract {:?} and {:?} at {}:{}",
+                    l, r, span.line, span.col
+                )),
             },
             BinOp::Mul => match (left, right) {
                 (RustyValue::Int(a), RustyValue::Int(b)) => Ok(RustyValue::Int(a * b)),
@@ -726,7 +825,10 @@ impl RustyRuntime {
                 (RustyValue::String(s), RustyValue::Int(n)) => {
                     Ok(RustyValue::string(s.repeat(n.max(0) as usize)))
                 }
-                (l, r) => Err(format!("Cannot multiply {:?} and {:?} at {}:{}", l, r, span.line, span.col)),
+                (l, r) => Err(format!(
+                    "Cannot multiply {:?} and {:?} at {}:{}",
+                    l, r, span.line, span.col
+                )),
             },
             BinOp::Div => match (left, right) {
                 (RustyValue::Int(a), RustyValue::Int(b)) => {
@@ -739,7 +841,10 @@ impl RustyRuntime {
                 (RustyValue::Float(a), RustyValue::Float(b)) => Ok(RustyValue::Float(a / b)),
                 (RustyValue::Int(a), RustyValue::Float(b)) => Ok(RustyValue::Float(a as f64 / b)),
                 (RustyValue::Float(a), RustyValue::Int(b)) => Ok(RustyValue::Float(a / b as f64)),
-                (l, r) => Err(format!("Cannot divide {:?} and {:?} at {}:{}", l, r, span.line, span.col)),
+                (l, r) => Err(format!(
+                    "Cannot divide {:?} and {:?} at {}:{}",
+                    l, r, span.line, span.col
+                )),
             },
             BinOp::Mod => match (left, right) {
                 (RustyValue::Int(a), RustyValue::Int(b)) => {
@@ -749,7 +854,10 @@ impl RustyRuntime {
                         Ok(RustyValue::Int(a % b))
                     }
                 }
-                (l, r) => Err(format!("Cannot modulo {:?} and {:?} at {}:{}", l, r, span.line, span.col)),
+                (l, r) => Err(format!(
+                    "Cannot modulo {:?} and {:?} at {}:{}",
+                    l, r, span.line, span.col
+                )),
             },
             BinOp::Eq => Ok(RustyValue::Bool(left == right)),
             BinOp::NotEq => Ok(RustyValue::Bool(left != right)),
@@ -759,7 +867,10 @@ impl RustyRuntime {
                 (RustyValue::Int(a), RustyValue::Float(b)) => Ok(RustyValue::Bool((a as f64) < b)),
                 (RustyValue::Float(a), RustyValue::Int(b)) => Ok(RustyValue::Bool(a < (b as f64))),
                 (RustyValue::String(a), RustyValue::String(b)) => Ok(RustyValue::Bool(a < b)),
-                (l, r) => Err(format!("Cannot compare {:?} < {:?} at {}:{}", l, r, span.line, span.col)),
+                (l, r) => Err(format!(
+                    "Cannot compare {:?} < {:?} at {}:{}",
+                    l, r, span.line, span.col
+                )),
             },
             BinOp::LtEq => match (left, right) {
                 (RustyValue::Int(a), RustyValue::Int(b)) => Ok(RustyValue::Bool(a <= b)),
@@ -767,7 +878,10 @@ impl RustyRuntime {
                 (RustyValue::Int(a), RustyValue::Float(b)) => Ok(RustyValue::Bool((a as f64) <= b)),
                 (RustyValue::Float(a), RustyValue::Int(b)) => Ok(RustyValue::Bool(a <= (b as f64))),
                 (RustyValue::String(a), RustyValue::String(b)) => Ok(RustyValue::Bool(a <= b)),
-                (l, r) => Err(format!("Cannot compare {:?} <= {:?} at {}:{}", l, r, span.line, span.col)),
+                (l, r) => Err(format!(
+                    "Cannot compare {:?} <= {:?} at {}:{}",
+                    l, r, span.line, span.col
+                )),
             },
             BinOp::Gt => match (left, right) {
                 (RustyValue::Int(a), RustyValue::Int(b)) => Ok(RustyValue::Bool(a > b)),
@@ -775,7 +889,10 @@ impl RustyRuntime {
                 (RustyValue::Int(a), RustyValue::Float(b)) => Ok(RustyValue::Bool((a as f64) > b)),
                 (RustyValue::Float(a), RustyValue::Int(b)) => Ok(RustyValue::Bool(a > (b as f64))),
                 (RustyValue::String(a), RustyValue::String(b)) => Ok(RustyValue::Bool(a > b)),
-                (l, r) => Err(format!("Cannot compare {:?} > {:?} at {}:{}", l, r, span.line, span.col)),
+                (l, r) => Err(format!(
+                    "Cannot compare {:?} > {:?} at {}:{}",
+                    l, r, span.line, span.col
+                )),
             },
             BinOp::GtEq => match (left, right) {
                 (RustyValue::Int(a), RustyValue::Int(b)) => Ok(RustyValue::Bool(a >= b)),
@@ -783,7 +900,10 @@ impl RustyRuntime {
                 (RustyValue::Int(a), RustyValue::Float(b)) => Ok(RustyValue::Bool((a as f64) >= b)),
                 (RustyValue::Float(a), RustyValue::Int(b)) => Ok(RustyValue::Bool(a >= (b as f64))),
                 (RustyValue::String(a), RustyValue::String(b)) => Ok(RustyValue::Bool(a >= b)),
-                (l, r) => Err(format!("Cannot compare {:?} >= {:?} at {}:{}", l, r, span.line, span.col)),
+                (l, r) => Err(format!(
+                    "Cannot compare {:?} >= {:?} at {}:{}",
+                    l, r, span.line, span.col
+                )),
             },
             BinOp::And => Ok(RustyValue::Bool(left.is_truthy() && right.is_truthy())),
             BinOp::Or => Ok(RustyValue::Bool(left.is_truthy() || right.is_truthy())),

@@ -82,4 +82,3 @@ impl Default for MemoryArena {
         Self::new()
     }
 }
-

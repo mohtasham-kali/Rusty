@@ -60,15 +60,12 @@ impl Iterator for LazyRange {
             } else {
                 None
             }
+        } else if self.current > self.end {
+            let val = self.current;
+            self.current += self.step;
+            Some(val)
         } else {
-            if self.current > self.end {
-                let val = self.current;
-                self.current += self.step;
-                Some(val)
-            } else {
-                None
-            }
+            None
         }
     }
 }
-

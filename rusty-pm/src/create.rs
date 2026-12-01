@@ -5,7 +5,11 @@ use std::path::Path;
 pub struct TemplateScaffolder;
 
 impl TemplateScaffolder {
-    pub fn scaffold(name: &str, template: &str, target_dir: impl AsRef<Path>) -> anyhow::Result<()> {
+    pub fn scaffold(
+        name: &str,
+        template: &str,
+        target_dir: impl AsRef<Path>,
+    ) -> anyhow::Result<()> {
         let root = target_dir.as_ref().join(name);
         fs::create_dir_all(&root)?;
         fs::create_dir_all(root.join("src"))?;
@@ -13,10 +17,18 @@ impl TemplateScaffolder {
         match template {
             "fastapi" => Self::scaffold_fastapi(name, &root)?,
             "react-electron" => Self::scaffold_react_electron(name, &root)?,
-            _ => anyhow::bail!("Unknown template '{}'. Available: 'fastapi', 'react-electron'", template),
+            _ => anyhow::bail!(
+                "Unknown template '{}'. Available: 'fastapi', 'react-electron'",
+                template
+            ),
         }
 
-        println!("✔ Successfully scaffolded project '{}' with template '{}' at {}", name, template, root.display());
+        println!(
+            "✔ Successfully scaffolded project '{}' with template '{}' at {}",
+            name,
+            template,
+            root.display()
+        );
         println!("\nNext steps:");
         println!("  cd {}", name);
         println!("  rusty-pm install");
@@ -26,11 +38,26 @@ impl TemplateScaffolder {
 
     fn scaffold_fastapi(name: &str, root: &Path) -> anyhow::Result<()> {
         let mut manifest = Manifest::new(name);
-        manifest.dependencies.python.insert("fastapi".to_string(), toml::Value::String(">=0.110.0".to_string()));
-        manifest.dependencies.python.insert("uvicorn".to_string(), toml::Value::String(">=0.28.0".to_string()));
-        manifest.dependencies.python.insert("numpy".to_string(), toml::Value::String(">=1.26.0".to_string()));
-        manifest.dependencies.rust.insert("tokio".to_string(), toml::Value::String("1.0".to_string()));
-        manifest.dependencies.rust.insert("serde".to_string(), toml::Value::String("1.0".to_string()));
+        manifest.dependencies.python.insert(
+            "fastapi".to_string(),
+            toml::Value::String(">=0.110.0".to_string()),
+        );
+        manifest.dependencies.python.insert(
+            "uvicorn".to_string(),
+            toml::Value::String(">=0.28.0".to_string()),
+        );
+        manifest.dependencies.python.insert(
+            "numpy".to_string(),
+            toml::Value::String(">=1.26.0".to_string()),
+        );
+        manifest
+            .dependencies
+            .rust
+            .insert("tokio".to_string(), toml::Value::String("1.0".to_string()));
+        manifest
+            .dependencies
+            .rust
+            .insert("serde".to_string(), toml::Value::String("1.0".to_string()));
         manifest.save_to_file(root.join("rusty.toml"))?;
 
         // Write src/main.rusty
@@ -140,15 +167,24 @@ if __name__ == "__main__":
         fs::write(root.join("server.py"), server_py)?;
 
         // Write .gitignore
-        fs::write(root.join(".gitignore"), ".rusty/\n__pycache__/\n*.pyc\n*.rcache\n")?;
+        fs::write(
+            root.join(".gitignore"),
+            ".rusty/\n__pycache__/\n*.pyc\n*.rcache\n",
+        )?;
 
         Ok(())
     }
 
     fn scaffold_react_electron(name: &str, root: &Path) -> anyhow::Result<()> {
         let mut manifest = Manifest::new(name);
-        manifest.dependencies.rust.insert("tokio".to_string(), toml::Value::String("1.0".to_string()));
-        manifest.dependencies.rust.insert("serde".to_string(), toml::Value::String("1.0".to_string()));
+        manifest
+            .dependencies
+            .rust
+            .insert("tokio".to_string(), toml::Value::String("1.0".to_string()));
+        manifest
+            .dependencies
+            .rust
+            .insert("serde".to_string(), toml::Value::String("1.0".to_string()));
         manifest.save_to_file(root.join("rusty.toml"))?;
 
         // Write package.json for Electron & React
@@ -166,7 +202,10 @@ if __name__ == "__main__":
                 "electron": "^29.0.0"
             }
         });
-        fs::write(root.join("package.json"), serde_json::to_string_pretty(&pkg_json)?)?;
+        fs::write(
+            root.join("package.json"),
+            serde_json::to_string_pretty(&pkg_json)?,
+        )?;
 
         // Write src/main.rusty
         let main_rusty = r#"// Rusty Desktop Backend for React / Electron
@@ -218,4 +257,3 @@ app.whenReady().then(createWindow);
         Ok(())
     }
 }
-

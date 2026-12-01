@@ -12,7 +12,9 @@ impl Parser {
     }
 
     fn peek(&self) -> &Token {
-        self.tokens.get(self.pos).unwrap_or_else(|| self.tokens.last().unwrap())
+        self.tokens
+            .get(self.pos)
+            .unwrap_or_else(|| self.tokens.last().unwrap())
     }
 
     fn advance(&mut self) -> &Token {
@@ -41,7 +43,10 @@ impl Parser {
             Ok(self.advance().clone())
         } else {
             let tok = self.peek();
-            Err(format!("{} at {}:{}. Got {:?}", msg, tok.span.line, tok.span.col, tok.kind))
+            Err(format!(
+                "{} at {}:{}. Got {:?}",
+                msg, tok.span.line, tok.span.col, tok.kind
+            ))
         }
     }
 
@@ -127,7 +132,10 @@ impl Parser {
             self.advance().span.clone() // consume 'fn' or 'def'
         };
 
-        let name_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected function name")?;
+        let name_tok = self.consume(
+            &TokenKind::Identifier(String::new()),
+            "Expected function name",
+        )?;
         let name = match name_tok.kind {
             TokenKind::Identifier(n) => n,
             _ => unreachable!(),
@@ -142,14 +150,18 @@ impl Parser {
                 if self.check(&TokenKind::CloseParen) {
                     break;
                 }
-                let param_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected parameter name")?;
+                let param_tok = self.consume(
+                    &TokenKind::Identifier(String::new()),
+                    "Expected parameter name",
+                )?;
                 let p_name = match param_tok.kind {
                     TokenKind::Identifier(n) => n,
                     _ => unreachable!(),
                 };
                 // Optional type annotation: param: type
                 if self.match_token(&TokenKind::Colon) {
-                    let _ = self.consume(&TokenKind::Identifier(String::new()), "Expected type name")?;
+                    let _ =
+                        self.consume(&TokenKind::Identifier(String::new()), "Expected type name")?;
                 }
                 // Optional Python-style default value: param = expr
                 let default_expr = if self.match_token(&TokenKind::Equal) {
@@ -175,7 +187,10 @@ impl Parser {
 
         let mut ret_type = None;
         if self.match_token(&TokenKind::Arrow) {
-            let ret_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected return type")?;
+            let ret_tok = self.consume(
+                &TokenKind::Identifier(String::new()),
+                "Expected return type",
+            )?;
             if let TokenKind::Identifier(t) = ret_tok.kind {
                 ret_type = Some(t);
             }
@@ -203,7 +218,10 @@ impl Parser {
 
     fn parse_struct_def(&mut self) -> Result<Stmt, String> {
         let span = self.advance().span.clone(); // consume 'struct'
-        let name_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected struct name")?;
+        let name_tok = self.consume(
+            &TokenKind::Identifier(String::new()),
+            "Expected struct name",
+        )?;
         let name = match name_tok.kind {
             TokenKind::Identifier(n) => n,
             _ => unreachable!(),
@@ -212,13 +230,15 @@ impl Parser {
         self.consume(&TokenKind::OpenBrace, "Expected '{' after struct name")?;
         let mut fields = Vec::new();
         while !self.check(&TokenKind::CloseBrace) && !self.check(&TokenKind::Eof) {
-            let field_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected field name")?;
+            let field_tok =
+                self.consume(&TokenKind::Identifier(String::new()), "Expected field name")?;
             let f_name = match field_tok.kind {
                 TokenKind::Identifier(n) => n,
                 _ => unreachable!(),
             };
             self.consume(&TokenKind::Colon, "Expected ':' after field name")?;
-            let ty_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected field type")?;
+            let ty_tok =
+                self.consume(&TokenKind::Identifier(String::new()), "Expected field type")?;
             let f_ty = match ty_tok.kind {
                 TokenKind::Identifier(n) => n,
                 _ => unreachable!(),
@@ -234,7 +254,10 @@ impl Parser {
     fn parse_let(&mut self) -> Result<Stmt, String> {
         let span = self.advance().span.clone(); // consume 'let'
         let is_mut = self.match_token(&TokenKind::Mut);
-        let name_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected variable name")?;
+        let name_tok = self.consume(
+            &TokenKind::Identifier(String::new()),
+            "Expected variable name",
+        )?;
         let name = match name_tok.kind {
             TokenKind::Identifier(n) => n,
             _ => unreachable!(),
@@ -242,7 +265,8 @@ impl Parser {
 
         let mut ty = None;
         if self.match_token(&TokenKind::Colon) {
-            let ty_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected type name")?;
+            let ty_tok =
+                self.consume(&TokenKind::Identifier(String::new()), "Expected type name")?;
             if let TokenKind::Identifier(t) = ty_tok.kind {
                 ty = Some(t);
             }
@@ -305,12 +329,19 @@ impl Parser {
         }
         self.consume(&TokenKind::CloseBrace, "Expected '}' after while body")?;
 
-        Ok(Stmt::While { condition, body, span })
+        Ok(Stmt::While {
+            condition,
+            body,
+            span,
+        })
     }
 
     fn parse_for(&mut self) -> Result<Stmt, String> {
         let span = self.advance().span.clone(); // consume 'for'
-        let var_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected loop variable")?;
+        let var_tok = self.consume(
+            &TokenKind::Identifier(String::new()),
+            "Expected loop variable",
+        )?;
         let var = match var_tok.kind {
             TokenKind::Identifier(n) => n,
             _ => unreachable!(),
@@ -324,7 +355,12 @@ impl Parser {
         }
         self.consume(&TokenKind::CloseBrace, "Expected '}' after for body")?;
 
-        Ok(Stmt::For { var, iter, body, span })
+        Ok(Stmt::For {
+            var,
+            iter,
+            body,
+            span,
+        })
     }
 
     fn parse_return(&mut self) -> Result<Stmt, String> {
@@ -342,7 +378,10 @@ impl Parser {
 
     fn parse_py_import(&mut self, span: Span) -> Result<Stmt, String> {
         self.consume(&TokenKind::Import, "Expected 'import' after 'py'")?;
-        let mod_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected module name")?;
+        let mod_tok = self.consume(
+            &TokenKind::Identifier(String::new()),
+            "Expected module name",
+        )?;
         let module = match mod_tok.kind {
             TokenKind::Identifier(n) => n,
             _ => unreachable!(),
@@ -350,14 +389,19 @@ impl Parser {
 
         let mut alias = None;
         if self.match_token(&TokenKind::As) {
-            let alias_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected alias name")?;
+            let alias_tok =
+                self.consume(&TokenKind::Identifier(String::new()), "Expected alias name")?;
             if let TokenKind::Identifier(a) = alias_tok.kind {
                 alias = Some(a);
             }
         }
         self.match_token(&TokenKind::Semicolon);
 
-        Ok(Stmt::PyImport { module, alias, span })
+        Ok(Stmt::PyImport {
+            module,
+            alias,
+            span,
+        })
     }
 
     // Expression parsing with Pratt/Precedence climbing
@@ -468,7 +512,10 @@ impl Parser {
 
     fn parse_multiplicative(&mut self) -> Result<Expr, String> {
         let mut left = self.parse_unary()?;
-        while self.check(&TokenKind::Star) || self.check(&TokenKind::Slash) || self.check(&TokenKind::Percent) {
+        while self.check(&TokenKind::Star)
+            || self.check(&TokenKind::Slash)
+            || self.check(&TokenKind::Percent)
+        {
             let op = if self.match_token(&TokenKind::Star) {
                 BinOp::Mul
             } else if self.match_token(&TokenKind::Slash) {
@@ -573,7 +620,10 @@ impl Parser {
             } else if self.match_token(&TokenKind::Dot) {
                 // Member access or method call
                 let span = expr.span().clone();
-                let mem_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected member identifier after '.'")?;
+                let mem_tok = self.consume(
+                    &TokenKind::Identifier(String::new()),
+                    "Expected member identifier after '.'",
+                )?;
                 let member = match mem_tok.kind {
                     TokenKind::Identifier(n) => n,
                     _ => unreachable!(),
@@ -637,7 +687,10 @@ impl Parser {
                     self.consume(&TokenKind::OpenBrace, "Expected '{'")?;
                     let mut fields = Vec::new();
                     while !self.check(&TokenKind::CloseBrace) && !self.check(&TokenKind::Eof) {
-                        let f_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected field name")?;
+                        let f_tok = self.consume(
+                            &TokenKind::Identifier(String::new()),
+                            "Expected field name",
+                        )?;
                         let f_name = match f_tok.kind {
                             TokenKind::Identifier(n) => n,
                             _ => unreachable!(),
@@ -660,13 +713,19 @@ impl Parser {
             TokenKind::Py => {
                 // py math.sqrt(x)
                 let span = self.advance().span.clone();
-                let mod_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected Python module name")?;
+                let mod_tok = self.consume(
+                    &TokenKind::Identifier(String::new()),
+                    "Expected Python module name",
+                )?;
                 let module = match mod_tok.kind {
                     TokenKind::Identifier(m) => m,
                     _ => unreachable!(),
                 };
                 self.consume(&TokenKind::Dot, "Expected '.' after module name in py call")?;
-                let fn_tok = self.consume(&TokenKind::Identifier(String::new()), "Expected Python function name")?;
+                let fn_tok = self.consume(
+                    &TokenKind::Identifier(String::new()),
+                    "Expected Python function name",
+                )?;
                 let func = match fn_tok.kind {
                     TokenKind::Identifier(f) => f,
                     _ => unreachable!(),
@@ -681,7 +740,10 @@ impl Parser {
                         }
                     }
                 }
-                self.consume(&TokenKind::CloseParen, "Expected ')' after py call arguments")?;
+                self.consume(
+                    &TokenKind::CloseParen,
+                    "Expected ')' after py call arguments",
+                )?;
                 Ok(Expr::PyCall {
                     module,
                     func,
@@ -729,7 +791,10 @@ impl Parser {
                 let mut entries = Vec::new();
                 if !self.check(&TokenKind::CloseBrace) {
                     loop {
-                        let key_tok = self.consume(&TokenKind::Str(String::new()), "Expected string key in map")?;
+                        let key_tok = self.consume(
+                            &TokenKind::Str(String::new()),
+                            "Expected string key in map",
+                        )?;
                         let key = match key_tok.kind {
                             TokenKind::Str(s) => s,
                             _ => unreachable!(),
@@ -745,19 +810,18 @@ impl Parser {
                 self.consume(&TokenKind::CloseBrace, "Expected '}'")?;
                 Ok(Expr::Map { entries, span })
             }
-            _ => Err(format!("Unexpected token {:?} at {}:{}", tok.kind, tok.span.line, tok.span.col)),
+            _ => Err(format!(
+                "Unexpected token {:?} at {}:{}",
+                tok.kind, tok.span.line, tok.span.col
+            )),
         }
     }
 
     fn is_struct_init_ahead(&self) -> bool {
         // Look ahead: '{' followed by 'ident' followed by ':'
-        if self.tokens.len() > self.pos + 2 {
-            if matches!(self.tokens[self.pos].kind, TokenKind::OpenBrace) {
-                if matches!(self.tokens[self.pos + 1].kind, TokenKind::Identifier(_)) {
-                    return matches!(self.tokens[self.pos + 2].kind, TokenKind::Colon);
-                }
-            }
-        }
-        false
+        self.tokens.len() > self.pos + 2
+            && matches!(self.tokens[self.pos].kind, TokenKind::OpenBrace)
+            && matches!(self.tokens[self.pos + 1].kind, TokenKind::Identifier(_))
+            && matches!(self.tokens[self.pos + 2].kind, TokenKind::Colon)
     }
 }

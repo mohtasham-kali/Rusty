@@ -48,26 +48,34 @@ impl SyncManager {
             }
         };
 
-        let installed_entries: Vec<PipListEntry> = serde_json::from_str(&json_data).unwrap_or_default();
+        let installed_entries: Vec<PipListEntry> =
+            serde_json::from_str(&json_data).unwrap_or_default();
 
         let mut lock = LockFile::load_or_default(root.join("rusty.lock"));
         let mut added_count = 0;
 
         for entry in installed_entries {
             // Ignore standard build tools
-            if matches!(entry.name.to_lowercase().as_str(), "pip" | "setuptools" | "wheel") {
+            if matches!(
+                entry.name.to_lowercase().as_str(),
+                "pip" | "setuptools" | "wheel"
+            ) {
                 continue;
             }
 
-            lock.python_packages.insert(entry.name.clone(), entry.version.clone());
+            lock.python_packages
+                .insert(entry.name.clone(), entry.version.clone());
 
             // Check if present in rusty.toml
-            if !manifest.dependencies.python.contains_key(&entry.name) {
-                println!("➕ Detected manually installed package: {} == {}", entry.name, entry.version);
-                manifest.dependencies.python.insert(
-                    entry.name,
-                    toml::Value::String(format!(">={}", entry.version)),
+            if let std::collections::btree_map::Entry::Vacant(e) =
+                manifest.dependencies.python.entry(entry.name)
+            {
+                println!(
+                    "➕ Detected manually installed package: {} == {}",
+                    e.key(),
+                    entry.version
                 );
+                e.insert(toml::Value::String(format!(">={}", entry.version)));
                 added_count += 1;
             }
         }
@@ -76,7 +84,10 @@ impl SyncManager {
         lock.save(root.join("rusty.lock"))?;
 
         if added_count > 0 {
-            println!("✔ Synced {} new manually installed package(s) into rusty.toml and rusty.lock", added_count);
+            println!(
+                "✔ Synced {} new manually installed package(s) into rusty.toml and rusty.lock",
+                added_count
+            );
         } else {
             println!("✔ All environment packages already in sync with rusty.toml");
         }

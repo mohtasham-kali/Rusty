@@ -124,7 +124,11 @@ fn main() -> anyhow::Result<()> {
             let env_mgr = EnvironmentManager::new(&current_dir);
             env_mgr.ensure_directories()?;
 
-            println!("✔ Initialized new Rusty project '{}' in {}", project_name, current_dir.display());
+            println!(
+                "✔ Initialized new Rusty project '{}' in {}",
+                project_name,
+                current_dir.display()
+            );
             println!("  Created: rusty.toml");
             println!("  Created: {}", manifest.package.entry);
         }
@@ -136,7 +140,9 @@ fn main() -> anyhow::Result<()> {
         } => {
             let manifest_path = current_dir.join("rusty.toml");
             if !manifest_path.exists() {
-                anyhow::bail!("No rusty.toml found in current directory. Run 'rusty-pm init' first.");
+                anyhow::bail!(
+                    "No rusty.toml found in current directory. Run 'rusty-pm init' first."
+                );
             }
 
             let mut manifest = Manifest::load_from_file(&manifest_path)?;
@@ -144,22 +150,35 @@ fn main() -> anyhow::Result<()> {
 
             if let Some(crate_name) = rust {
                 println!("➕ Adding Rust crate: {} ({})", crate_name, v_str);
-                manifest.dependencies.rust.insert(crate_name, toml::Value::String(v_str.clone()));
+                manifest
+                    .dependencies
+                    .rust
+                    .insert(crate_name, toml::Value::String(v_str.clone()));
             }
 
             if let Some(pkg_name) = py {
                 println!("➕ Adding Python package: {} ({})", pkg_name, v_str);
-                manifest.dependencies.python.insert(pkg_name.clone(), toml::Value::String(v_str.clone()));
+                manifest
+                    .dependencies
+                    .python
+                    .insert(pkg_name.clone(), toml::Value::String(v_str.clone()));
 
                 // Also install into .rusty/venv
                 let env_mgr = EnvironmentManager::new(&current_dir);
-                let install_spec = if v_str == "*" { pkg_name } else { format!("{}{}", pkg_name, v_str) };
+                let install_spec = if v_str == "*" {
+                    pkg_name
+                } else {
+                    format!("{}{}", pkg_name, v_str)
+                };
                 env_mgr.install_python_packages(&[install_spec])?;
             }
 
             if let Some(repo) = rusty {
                 println!("➕ Adding Rusty module: {} ({})", repo, v_str);
-                manifest.dependencies.rusty.insert(repo, toml::Value::String(v_str.clone()));
+                manifest
+                    .dependencies
+                    .rusty
+                    .insert(repo, toml::Value::String(v_str.clone()));
             }
 
             manifest.save_to_file(&manifest_path)?;
@@ -243,18 +262,14 @@ fn main() -> anyhow::Result<()> {
                     PathBuf::from("python3")
                 };
 
-                let status = Command::new(py_exec)
-                    .arg(&server_py)
-                    .status()?;
+                let status = Command::new(py_exec).arg(&server_py).status()?;
 
                 if !status.success() {
                     eprintln!("Dev server exited with code: {:?}", status.code());
                 }
             } else if package_json.exists() {
                 println!("\n⚡ Starting Electron / React application via npm start...");
-                let status = Command::new("npm")
-                    .arg("start")
-                    .status()?;
+                let status = Command::new("npm").arg("start").status()?;
                 if !status.success() {
                     eprintln!("npm start exited with code: {:?}", status.code());
                 }

@@ -44,7 +44,10 @@ impl EnvironmentManager {
         }
 
         self.ensure_directories()?;
-        println!("⚙ Creating isolated virtual environment in {}...", venv.display());
+        println!(
+            "⚙ Creating isolated virtual environment in {}...",
+            venv.display()
+        );
 
         // Try `python3 -m venv --system-site-packages` first for reliable offline/online isolation
         let py_status = Command::new("python3")
@@ -114,14 +117,15 @@ impl EnvironmentManager {
         // Check if packages are already accessible (e.g. through system-site-packages)
         let mut all_available = true;
         for pkg in packages {
-            let mod_name = pkg.split(|c| c == '>' || c == '<' || c == '=' || c == ' ' || c == '~')
-                .next()
-                .unwrap_or(pkg);
+            let mod_name = pkg.split(['>', '<', '=', ' ', '~']).next().unwrap_or(pkg);
             let check = Command::new(&python_bin)
                 .args(["-c", &format!("import {}", mod_name)])
                 .status();
             if check.map(|s| s.success()).unwrap_or(false) {
-                println!("✔ Package '{}' is available in environment (via system-site-packages)", mod_name);
+                println!(
+                    "✔ Package '{}' is available in environment (via system-site-packages)",
+                    mod_name
+                );
             } else {
                 all_available = false;
             }

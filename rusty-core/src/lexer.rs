@@ -48,7 +48,7 @@ pub enum TokenKind {
     LessEqual,
     Greater,
     GreaterEqual,
-    Arrow, // ->
+    Arrow,      // ->
     ColonColon, // ::
     Dot,
     Comma,
@@ -212,7 +212,13 @@ impl<'a> Lexer<'a> {
                     if c.is_ascii_digit() {
                         num_str.push(c);
                         self.advance();
-                    } else if c == '.' && !is_float && self.peek_next().map(|p| p.is_ascii_digit()).unwrap_or(false) {
+                    } else if c == '.'
+                        && !is_float
+                        && self
+                            .peek_next()
+                            .map(|p| p.is_ascii_digit())
+                            .unwrap_or(false)
+                    {
                         is_float = true;
                         num_str.push(c);
                         self.advance();
@@ -222,11 +228,21 @@ impl<'a> Lexer<'a> {
                 }
 
                 if is_float {
-                    let val = num_str.parse::<f64>().map_err(|e| format!("Invalid float at {}:{}: {}", span.line, span.col, e))?;
-                    tokens.push(Token { kind: TokenKind::Float(val), span });
+                    let val = num_str.parse::<f64>().map_err(|e| {
+                        format!("Invalid float at {}:{}: {}", span.line, span.col, e)
+                    })?;
+                    tokens.push(Token {
+                        kind: TokenKind::Float(val),
+                        span,
+                    });
                 } else {
-                    let val = num_str.parse::<i64>().map_err(|e| format!("Invalid integer at {}:{}: {}", span.line, span.col, e))?;
-                    tokens.push(Token { kind: TokenKind::Int(val), span });
+                    let val = num_str.parse::<i64>().map_err(|e| {
+                        format!("Invalid integer at {}:{}: {}", span.line, span.col, e)
+                    })?;
+                    tokens.push(Token {
+                        kind: TokenKind::Int(val),
+                        span,
+                    });
                 }
                 continue;
             }
@@ -262,7 +278,10 @@ impl<'a> Lexer<'a> {
                         self.advance();
                     }
                 }
-                tokens.push(Token { kind: TokenKind::Str(s), span });
+                tokens.push(Token {
+                    kind: TokenKind::Str(s),
+                    span,
+                });
                 continue;
             }
 
@@ -270,49 +289,73 @@ impl<'a> Lexer<'a> {
             if ch == '=' && self.peek_next() == Some('=') {
                 self.advance();
                 self.advance();
-                tokens.push(Token { kind: TokenKind::EqualEqual, span });
+                tokens.push(Token {
+                    kind: TokenKind::EqualEqual,
+                    span,
+                });
                 continue;
             }
             if ch == '!' && self.peek_next() == Some('=') {
                 self.advance();
                 self.advance();
-                tokens.push(Token { kind: TokenKind::BangEqual, span });
+                tokens.push(Token {
+                    kind: TokenKind::BangEqual,
+                    span,
+                });
                 continue;
             }
             if ch == '<' && self.peek_next() == Some('=') {
                 self.advance();
                 self.advance();
-                tokens.push(Token { kind: TokenKind::LessEqual, span });
+                tokens.push(Token {
+                    kind: TokenKind::LessEqual,
+                    span,
+                });
                 continue;
             }
             if ch == '>' && self.peek_next() == Some('=') {
                 self.advance();
                 self.advance();
-                tokens.push(Token { kind: TokenKind::GreaterEqual, span });
+                tokens.push(Token {
+                    kind: TokenKind::GreaterEqual,
+                    span,
+                });
                 continue;
             }
             if ch == '-' && self.peek_next() == Some('>') {
                 self.advance();
                 self.advance();
-                tokens.push(Token { kind: TokenKind::Arrow, span });
+                tokens.push(Token {
+                    kind: TokenKind::Arrow,
+                    span,
+                });
                 continue;
             }
             if ch == ':' && self.peek_next() == Some(':') {
                 self.advance();
                 self.advance();
-                tokens.push(Token { kind: TokenKind::ColonColon, span });
+                tokens.push(Token {
+                    kind: TokenKind::ColonColon,
+                    span,
+                });
                 continue;
             }
             if ch == '&' && self.peek_next() == Some('&') {
                 self.advance();
                 self.advance();
-                tokens.push(Token { kind: TokenKind::And, span });
+                tokens.push(Token {
+                    kind: TokenKind::And,
+                    span,
+                });
                 continue;
             }
             if ch == '|' && self.peek_next() == Some('|') {
                 self.advance();
                 self.advance();
-                tokens.push(Token { kind: TokenKind::Or, span });
+                tokens.push(Token {
+                    kind: TokenKind::Or,
+                    span,
+                });
                 continue;
             }
 
@@ -338,7 +381,12 @@ impl<'a> Lexer<'a> {
                 '}' => TokenKind::CloseBrace,
                 '[' => TokenKind::OpenBracket,
                 ']' => TokenKind::CloseBracket,
-                _ => return Err(format!("Unexpected character '{}' at {}:{}", ch, span.line, span.col)),
+                _ => {
+                    return Err(format!(
+                        "Unexpected character '{}' at {}:{}",
+                        ch, span.line, span.col
+                    ))
+                }
             };
             tokens.push(Token { kind, span });
         }
@@ -401,4 +449,3 @@ impl<'a> Lexer<'a> {
         Err("Unclosed '{' in raw block".into())
     }
 }
-

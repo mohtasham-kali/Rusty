@@ -61,9 +61,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-${{ matrix.target }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: release-${{ runner.os }}-${{ matrix.target }}-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-${{ matrix.target }}-cargo-
+            release-${{ runner.os }}-${{ matrix.target }}-cargo-
 
       - name: Build release binaries (rusty, rusty-pm)
         run: cargo build --release --locked --target ${{ matrix.target }} -p rusty-cli -p rusty-pm
@@ -92,9 +92,45 @@ jobs:
           name: release-${{ matrix.target }}
           path: dist/*
 
+  vscode-package:
+    name: Package VS Code Extension (.vsix)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build .vsix package
+        working-directory: editors/vscode
+        run: |
+          mkdir -p ../../dist
+          npx --yes @vscode/vsce package --out ../../dist/
+
+      - name: Upload .vsix artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-vscode
+          path: dist/*.vsix
+
+      - name: Publish to VS Code Marketplace (if VSCE_PAT is configured)
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: editors/vscode
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "$VSCE_PAT" ]; then
+            echo "VSCE_PAT secret not set; skipping VS Code Marketplace publish."
+            exit 0
+          fi
+          npx --yes @vscode/vsce publish -p "$VSCE_PAT"
+
   github-release:
     name: Create GitHub Release
-    needs: build
+    needs: [build, vscode-package]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
     steps:
@@ -181,3 +217,37 @@ jobs:
         with:
           packages-dir: dist
 
+  crates-publish:
+    name: Publish Crates to Crates.io
+    needs: github-release
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Linux Python dev headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Publish rusty-core, rusty-cli, and rusty-pm
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          if [ -z "$CARGO_REGISTRY_TOKEN" ]; then
+            echo "CARGO_REGISTRY_TOKEN secret not set; skipping Crates.io publish."
+            exit 0
+          fi
+          cargo publish --locked -p rusty-core
+          sleep 25
+          cargo publish --locked -p rusty-cli
+          cargo publish --locked -p rusty-pm

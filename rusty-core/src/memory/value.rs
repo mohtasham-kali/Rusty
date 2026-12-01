@@ -100,13 +100,21 @@ impl RustyValue {
             }
             RustyValue::Struct { name, fields } => {
                 let mut jobj = serde_json::Map::new();
-                jobj.insert("__struct__".to_string(), serde_json::Value::String(name.clone()));
+                jobj.insert(
+                    "__struct__".to_string(),
+                    serde_json::Value::String(name.clone()),
+                );
                 for (k, v) in fields {
                     jobj.insert(k.clone(), v.to_json());
                 }
                 serde_json::Value::Object(jobj)
             }
-            RustyValue::LazyRange { start, end, step, current } => {
+            RustyValue::LazyRange {
+                start,
+                end,
+                step,
+                current,
+            } => {
                 serde_json::json!({
                     "type": "lazy_range",
                     "start": start,
@@ -115,7 +123,12 @@ impl RustyValue {
                     "current": current
                 })
             }
-            RustyValue::Function { name, is_async, params, .. } => {
+            RustyValue::Function {
+                name,
+                is_async,
+                params,
+                ..
+            } => {
                 serde_json::json!({
                     "type": "function",
                     "name": name,
@@ -154,12 +167,28 @@ impl PartialEq for RustyValue {
                 *a_lock == *b_lock
             }
             (
-                RustyValue::Struct { name: n1, fields: f1 },
-                RustyValue::Struct { name: n2, fields: f2 },
+                RustyValue::Struct {
+                    name: n1,
+                    fields: f1,
+                },
+                RustyValue::Struct {
+                    name: n2,
+                    fields: f2,
+                },
             ) => n1 == n2 && f1 == f2,
             (
-                RustyValue::LazyRange { start: s1, end: e1, step: st1, .. },
-                RustyValue::LazyRange { start: s2, end: e2, step: st2, .. },
+                RustyValue::LazyRange {
+                    start: s1,
+                    end: e1,
+                    step: st1,
+                    ..
+                },
+                RustyValue::LazyRange {
+                    start: s2,
+                    end: e2,
+                    step: st2,
+                    ..
+                },
             ) => s1 == s2 && e1 == e2 && st1 == st2,
             (RustyValue::PyRef(a), RustyValue::PyRef(b)) => a == b,
             _ => false,
@@ -186,10 +215,17 @@ impl fmt::Debug for RustyValue {
             RustyValue::Struct { name, fields } => {
                 write!(f, "{} {{ {:?} }}", name, fields)
             }
-            RustyValue::LazyRange { start, end, step, .. } => {
+            RustyValue::LazyRange {
+                start, end, step, ..
+            } => {
                 write!(f, "range({}, {}, step={})", start, end, step)
             }
-            RustyValue::Function { name, is_async, params, .. } => {
+            RustyValue::Function {
+                name,
+                is_async,
+                params,
+                ..
+            } => {
                 let prefix = if *is_async { "async fn" } else { "fn" };
                 write!(f, "{} {}({})", prefix, name, params.join(", "))
             }
@@ -242,10 +278,17 @@ impl fmt::Display for RustyValue {
                 }
                 write!(f, " }}")
             }
-            RustyValue::LazyRange { start, end, step, .. } => {
+            RustyValue::LazyRange {
+                start, end, step, ..
+            } => {
                 write!(f, "range({}, {}, step={})", start, end, step)
             }
-            RustyValue::Function { name, is_async, params, .. } => {
+            RustyValue::Function {
+                name,
+                is_async,
+                params,
+                ..
+            } => {
                 let prefix = if *is_async { "async fn" } else { "fn" };
                 write!(f, "{} {}({})", prefix, name, params.join(", "))
             }
@@ -253,4 +296,3 @@ impl fmt::Display for RustyValue {
         }
     }
 }
-

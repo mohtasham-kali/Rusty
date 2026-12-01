@@ -1,5 +1,7 @@
 use clap::{Parser, Subcommand};
-use rusty_core::{execute_source, AotCache, Lexer, Parser as RustyParser, RustyRuntime, RustyValue};
+use rusty_core::{
+    execute_source, AotCache, Lexer, Parser as RustyParser, RustyRuntime, RustyValue,
+};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -104,8 +106,22 @@ fn main() -> anyhow::Result<()> {
                     if bench {
                         println!("\n─── Performance Benchmark ───");
                         println!("Elapsed Time: {:.2?}", elapsed);
-                        println!("Threading:    {}", if multi_threaded { "Multi-Threaded" } else { "Single-Threaded Cooperative (Tokio current_thread)" });
-                        println!("Python Init:  {}", if rusty_core::ffi::rusty_is_python_loaded() == 1 { "Loaded (On-demand)" } else { "Zero Overhead (Pure Rust)" });
+                        println!(
+                            "Threading:    {}",
+                            if multi_threaded {
+                                "Multi-Threaded"
+                            } else {
+                                "Single-Threaded Cooperative (Tokio current_thread)"
+                            }
+                        );
+                        println!(
+                            "Python Init:  {}",
+                            if rusty_core::ffi::rusty_is_python_loaded() == 1 {
+                                "Loaded (On-demand)"
+                            } else {
+                                "Zero Overhead (Pure Rust)"
+                            }
+                        );
                         let arena_stats = runtime.arena.stats();
                         println!("Arena Chunks: {}", arena_stats.total_chunks);
                         println!("Arena Bytes:  {} bytes", arena_stats.allocated_bytes);
@@ -167,7 +183,10 @@ fn main() -> anyhow::Result<()> {
             println!("  Hash:   {}", hash);
             println!("  Output: {}", target_path.display());
         }
-        Commands::Eval { code, multi_threaded } => {
+        Commands::Eval {
+            code,
+            multi_threaded,
+        } => {
             let mut runtime = RustyRuntime::with_options(multi_threaded);
             match execute_source(&code, &mut runtime, false) {
                 Ok(val) => {
@@ -201,7 +220,11 @@ fn main() -> anyhow::Result<()> {
             let mut parser = RustyParser::new(tokens);
             match parser.parse_program() {
                 Ok(prog) => {
-                    println!("✔ Syntax Check Passed: {} statements in {}", prog.statements.len(), file.display());
+                    println!(
+                        "✔ Syntax Check Passed: {} statements in {}",
+                        prog.statements.len(),
+                        file.display()
+                    );
                 }
                 Err(e) => {
                     eprintln!("Syntax Error: {}", e);
