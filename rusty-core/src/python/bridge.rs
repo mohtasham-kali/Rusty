@@ -4,8 +4,9 @@ use std::collections::HashMap;
 use std::ffi::{c_double, c_longlong, CStr, CString};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, Once};
 
+static PYTHON_INIT_ONCE: Once = Once::new();
 static PYTHON_INITIALIZED: AtomicBool = AtomicBool::new(false);
 static PYTHON_OBJECT_REGISTRY: Mutex<Option<HashMap<usize, usize>>> = Mutex::new(None);
 static NEXT_HANDLE_ID: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
@@ -43,19 +44,36 @@ impl PythonBridge {
     /// Lazily initializes the Python interpreter only when needed.
     /// Configures sys.path with project `.rusty/venv` virtual environment site-packages.
     pub fn ensure_initialized() {
-        if !PYTHON_INITIALIZED.swap(true, Ordering::SeqCst) {
-            unsafe {
-                if Py_IsInitialized() == 0 {
+        PYTHON_INIT_ONCE.call_once(|| {
+            let was_initialized = unsafe { Py_IsInitialized() != 0 };
+            if !was_initialized {
+                unsafe {
                     Py_Initialize();
                 }
             }
 
-            let mut reg = PYTHON_OBJECT_REGISTRY.lock().unwrap();
-            *reg = Some(HashMap::new());
+            {
+                let mut reg = PYTHON_OBJECT_REGISTRY.lock().unwrap();
+                *reg = Some(HashMap::new());
+            }
 
-            // Auto-inject virtualenv path if present
-            Self::inject_project_venv();
-        }
+            if !was_initialized {
+                // Py_Initialize() leaves the calling thread holding the GIL.
+                // Release it after setup so any worker thread can acquire it safely.
+                Self::inject_project_venv();
+                PYTHON_INITIALIZED.store(true, Ordering::SeqCst);
+                unsafe {
+                    PyEval_SaveThread();
+                }
+            } else {
+                unsafe {
+                    let g = PyGILState_Ensure();
+                    Self::inject_project_venv();
+                    PYTHON_INITIALIZED.store(true, Ordering::SeqCst);
+                    PyGILState_Release(g);
+                }
+            }
+        });
     }
 
     fn inject_project_venv() {
@@ -94,10 +112,14 @@ impl PythonBridge {
         }
 
         unsafe {
-            let tstate = PyEval_SaveThread();
-            let result = f();
-            PyEval_RestoreThread(tstate);
-            result
+            if PyGILState_Check() == 1 {
+                let tstate = PyEval_SaveThread();
+                let result = f();
+                PyEval_RestoreThread(tstate);
+                result
+            } else {
+                f()
+            }
         }
     }
 

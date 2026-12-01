@@ -14,6 +14,7 @@ extern "C" {
     // GIL & Threads
     pub fn PyGILState_Ensure() -> PyGILState;
     pub fn PyGILState_Release(state: PyGILState);
+    pub fn PyGILState_Check() -> c_int;
     pub fn PyEval_SaveThread() -> *mut PyThreadState;
     pub fn PyEval_RestoreThread(tstate: *mut PyThreadState);
 
