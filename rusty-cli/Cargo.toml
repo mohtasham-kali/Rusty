@@ -6,7 +6,6 @@ authors = ["mohtasham-kali"]
 description = "Command-line interface for the Rusty hybrid programming language (*.rusty)"
 license = "MIT"
 repository = "https://github.com/mohtasham-kali/rusty"
-homepage = "https://github.com/mohtasham-kali/rusty"
 readme = "../README.md"
 keywords = ["rusty", "cli", "python", "compiler", "runtime"]
 categories = ["command-line-utilities", "compilers", "development-tools"]

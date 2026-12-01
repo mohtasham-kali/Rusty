@@ -4,7 +4,6 @@ pub type PyObject = c_void;
 pub type PyThreadState = c_void;
 pub type PyGILState = c_int;
 
-#[link(name = "python3.13")]
 extern "C" {
     // Interpreter Lifecycle
     pub fn Py_Initialize();

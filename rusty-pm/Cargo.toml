@@ -6,7 +6,6 @@ authors = ["mohtasham-kali"]
 description = "Unified package manager for the Rusty language ecosystem (Cargo + Python)"
 license = "MIT"
 repository = "https://github.com/mohtasham-kali/rusty"
-homepage = "https://github.com/mohtasham-kali/rusty"
 readme = "../README.md"
 keywords = ["rusty", "package-manager", "cargo", "python", "uv"]
 categories = ["command-line-utilities", "development-tools::build-utils"]
