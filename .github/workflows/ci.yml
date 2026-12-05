@@ -146,15 +146,15 @@ jobs:
           node-version: "20"
 
       - name: Install dependencies
-        working-directory: editors/prettier-plugin-rusty
+        working-directory: editors/prettier-plugin-rustylang
         run: npm ci
 
       - name: Run plugin tests
-        working-directory: editors/prettier-plugin-rusty
+        working-directory: editors/prettier-plugin-rustylang
         run: npm test
 
       - name: Check example .rusty formatting
-        working-directory: editors/prettier-plugin-rusty
+        working-directory: editors/prettier-plugin-rustylang
         run: npx prettier --plugin=./index.js --check ../../examples/*.rusty
 
   installers:

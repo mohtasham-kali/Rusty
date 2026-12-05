@@ -287,7 +287,7 @@ jobs:
           cargo publish --locked -p rusty-pm
 
   npm-publish:
-    name: Publish prettier-plugin-rusty to npm
+    name: Publish prettier-plugin-rustylang to npm
     needs: github-release
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
@@ -301,14 +301,14 @@ jobs:
           node-version: "20"
           registry-url: "https://registry.npmjs.org"
 
-      - name: Install & test prettier-plugin-rusty
-        working-directory: editors/prettier-plugin-rusty
+      - name: Install & test prettier-plugin-rustylang
+        working-directory: editors/prettier-plugin-rustylang
         run: |
           npm ci
           npm test
 
       - name: Publish to npm (if NPM_TOKEN is configured)
-        working-directory: editors/prettier-plugin-rusty
+        working-directory: editors/prettier-plugin-rustylang
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |

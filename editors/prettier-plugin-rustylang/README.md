@@ -1,4 +1,4 @@
-# prettier-plugin-rusty
+# prettier-plugin-rustylang
 
 Official [Prettier](https://prettier.io/) plugin for formatting **Rusty** (`*.rusty`) hybrid language source files.
 
@@ -7,7 +7,7 @@ Repository: https://github.com/mohtasham-kali/rusty
 ## Installation
 
 ```bash
-npm install --save-dev prettier prettier-plugin-rusty
+npm install --save-dev prettier prettier-plugin-rustylang
 ```
 
 ## Configuration
@@ -16,7 +16,7 @@ Add the plugin to `.prettierrc` (or `.prettierrc.json`):
 
 ```json
 {
-  "plugins": ["prettier-plugin-rusty"],
+  "plugins": ["prettier-plugin-rustylang"],
   "tabWidth": 4
 }
 ```
