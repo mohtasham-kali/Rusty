@@ -35,7 +35,7 @@ jobs:
             target: aarch64-apple-darwin
             archive: tar.gz
             ext: ""
-          - os: macos-latest
+          - os: macos-15-intel
             target: x86_64-apple-darwin
             archive: tar.gz
             ext: ""
@@ -158,18 +158,24 @@ jobs:
           generate_release_notes: true
 
   build-wheels:
-    name: Build Python Wheels (${{ matrix.os }})
+    name: Build Python Wheels (${{ matrix.os }} / ${{ matrix.target }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
-            target: x86_64
+            target: x86_64-unknown-linux-gnu
+            manylinux: "2_28"
           - os: macos-latest
-            target: universal2
+            target: aarch64-apple-darwin
+            manylinux: "off"
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            manylinux: "off"
           - os: windows-latest
-            target: x64
+            target: x86_64-pc-windows-msvc
+            manylinux: "off"
 
     steps:
       - name: Checkout repository
@@ -180,32 +186,33 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Install Linux Python dev headers
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y python3-dev
+      - name: Install Rust toolchain
+        if: runner.os != 'Linux'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
 
       - name: Build wheel via Maturin
         uses: PyO3/maturin-action@v1
         with:
-          working-directory: rusty-py-bridge
           target: ${{ matrix.target }}
-          args: --release --out dist
+          manylinux: ${{ matrix.manylinux }}
+          before-script-linux: |
+            dnf install -y python3.12-devel || dnf install -y python3.11-devel || dnf install -y python3-devel
+          args: --release --locked --out dist
 
       - name: Build sdist via Maturin (Linux)
         if: runner.os == 'Linux'
         uses: PyO3/maturin-action@v1
         with:
-          working-directory: rusty-py-bridge
           command: sdist
           args: --out dist
 
       - name: Upload wheel artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: wheels-${{ matrix.os }}
-          path: rusty-py-bridge/dist/*
+          name: wheels-${{ matrix.target }}
+          path: dist/*
 
   publish-testpypi:
     name: Publish to TestPyPI
