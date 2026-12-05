@@ -1,0 +1,42 @@
+{
+  "name": "prettier-plugin-rusty",
+  "version": "0.1.0",
+  "description": "Prettier plugin for formatting Rusty (*.rusty) hybrid language source files",
+  "main": "index.js",
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/format.test.mjs"
+  },
+  "keywords": [
+    "prettier",
+    "prettier-plugin",
+    "rusty",
+    "formatter",
+    "rust",
+    "python"
+  ],
+  "author": "mohtasham-kali",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mohtasham-kali/rusty",
+    "directory": "editors/prettier-plugin-rusty"
+  },
+  "homepage": "https://github.com/mohtasham-kali/rusty#readme",
+  "bugs": {
+    "url": "https://github.com/mohtasham-kali/rusty/issues"
+  },
+  "peerDependencies": {
+    "prettier": "^3.0.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
+  }
+}
