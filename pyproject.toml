@@ -26,9 +26,6 @@ Homepage = "https://github.com/mohtasham-kali/rusty"
 Repository = "https://github.com/mohtasham-kali/rusty"
 Issues = "https://github.com/mohtasham-kali/rusty/issues"
 
-[project.scripts]
-rusty-py-bridge = "rusty_py_bridge.cli:main"
-
 [tool.maturin]
 bindings = "bin"
 manifest-path = "rusty-cli/Cargo.toml"

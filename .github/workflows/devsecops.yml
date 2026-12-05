@@ -68,10 +68,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Audit Rust crates (RustSec)
-        uses: rustsec/audit-check@v2
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@v2
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          tool: cargo-audit
+
+      - name: Audit Rust crates (RustSec)
+        run: cargo audit --file ./Cargo.lock
 
       - name: Set up Python & Node.js
         uses: actions/setup-python@v5
