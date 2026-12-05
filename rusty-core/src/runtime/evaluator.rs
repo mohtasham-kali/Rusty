@@ -19,6 +19,7 @@ pub struct RustyRuntime {
     pub global_env: Environment,
     pub arena: Arc<MemoryArena>,
     pub modules: HashMap<String, usize>, // module name -> PyRef
+    rate_limiters: HashMap<String, crate::security::RateLimiter>,
     tokio_rt: Option<tokio::runtime::Runtime>,
 }
 
@@ -42,6 +43,7 @@ impl RustyRuntime {
             global_env: env,
             arena,
             modules: HashMap::new(),
+            rate_limiters: HashMap::new(),
             tokio_rt,
         }
     }
@@ -552,6 +554,8 @@ impl RustyRuntime {
                 | "arena_alloc"
                 | "assert"
                 | "py_exec"
+                | "firewall_check"
+                | "rate_limit"
         );
         if !is_builtin {
             return Ok(None);
@@ -774,6 +778,52 @@ impl RustyRuntime {
                 } else {
                     Err("py_exec() expects a string".into())
                 }
+            }
+            "firewall_check" => {
+                if args.len() != 2 {
+                    return Err("firewall_check() takes 2 string arguments: (ip, payload)".into());
+                }
+                let ip = match self.eval_expr(&args[0], env)? {
+                    RustyValue::String(s) => s,
+                    _ => return Err("firewall_check() ip must be a string".into()),
+                };
+                let payload = match self.eval_expr(&args[1], env)? {
+                    RustyValue::String(s) => s,
+                    _ => return Err("firewall_check() payload must be a string".into()),
+                };
+                let allowed = matches!(
+                    crate::security::firewall_check(&ip, &payload),
+                    crate::security::SecurityDecision::Allow
+                );
+                Ok(Some(RustyValue::Bool(allowed)))
+            }
+            "rate_limit" => {
+                if args.len() != 3 {
+                    return Err(
+                        "rate_limit() takes 3 arguments: (key, max_requests, window_secs)".into(),
+                    );
+                }
+                let key = match self.eval_expr(&args[0], env)? {
+                    RustyValue::String(s) => s.to_string(),
+                    _ => return Err("rate_limit() key must be a string".into()),
+                };
+                let max_req = match self.eval_expr(&args[1], env)? {
+                    RustyValue::Int(i) if i > 0 => i as usize,
+                    _ => return Err("rate_limit() max_requests must be a positive integer".into()),
+                };
+                let win_secs = match self.eval_expr(&args[2], env)? {
+                    RustyValue::Int(i) if i > 0 => i as u64,
+                    _ => return Err("rate_limit() window_secs must be a positive integer".into()),
+                };
+                let bucket = format!("{}:{}", max_req, win_secs);
+                let limiter = self.rate_limiters.entry(bucket).or_insert_with(|| {
+                    crate::security::RateLimiter::new(max_req, win_secs, 5, 300)
+                });
+                let allowed = matches!(
+                    limiter.check_request(&key),
+                    crate::security::SecurityDecision::Allow
+                );
+                Ok(Some(RustyValue::Bool(allowed)))
             }
             _ => Ok(None),
         }

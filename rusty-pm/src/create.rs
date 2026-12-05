@@ -119,12 +119,22 @@ import uvicorn
 
 try:
     import rusty_py_bridge
+    from rusty_py_bridge import RustyFirewallMiddleware
     rusty_py_bridge.install_hook()
     rt = rusty_py_bridge.RustyRuntime()
 except Exception:
+    RustyFirewallMiddleware = None
     rt = None
 
 app = FastAPI(title="Rusty Hybrid FastAPI Service")
+if RustyFirewallMiddleware is not None:
+    app.add_middleware(
+        RustyFirewallMiddleware,
+        max_requests=60,
+        window_seconds=60,
+        auth_max_failures=5,
+        ban_seconds=300,
+    )
 
 @app.get("/")
 def read_root():

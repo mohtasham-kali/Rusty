@@ -153,3 +153,49 @@ pub unsafe extern "C" fn rusty_string_free(s: *mut c_char) {
         drop(CString::from_raw(s));
     }
 }
+
+/// Inspects `ip` and `payload` through the Rusty firewall (rate limit + SQLi/XSS/traversal).
+/// Returns: `0` = allow, `1` = rate limited, `2` = blocked payload, `-1` = invalid pointer/UTF-8.
+///
+/// # Safety
+/// `ip` and `payload` must be valid null-terminated UTF-8 C strings.
+#[no_mangle]
+pub unsafe extern "C" fn rusty_firewall_inspect(
+    ip: *const c_char,
+    payload: *const c_char,
+) -> c_int {
+    if ip.is_null() || payload.is_null() {
+        return -1;
+    }
+    let Ok(ip_str) = CStr::from_ptr(ip).to_str() else {
+        return -1;
+    };
+    let Ok(payload_str) = CStr::from_ptr(payload).to_str() else {
+        return -1;
+    };
+
+    match crate::security::firewall_check(ip_str, payload_str) {
+        crate::security::SecurityDecision::Allow => 0,
+        crate::security::SecurityDecision::RateLimited { .. } => 1,
+        crate::security::SecurityDecision::Blocked { .. } => 2,
+    }
+}
+
+/// Checks only the payload for SQL injection, XSS, and path traversal (without modifying rate limits).
+/// Returns: `0` = allow, `2` = blocked payload, `-1` = invalid pointer/UTF-8.
+///
+/// # Safety
+/// `payload` must be a valid null-terminated UTF-8 C string.
+#[no_mangle]
+pub unsafe extern "C" fn rusty_waf_inspect_payload(payload: *const c_char) -> c_int {
+    if payload.is_null() {
+        return -1;
+    }
+    let Ok(payload_str) = CStr::from_ptr(payload).to_str() else {
+        return -1;
+    };
+    match crate::security::inspect_payload(payload_str) {
+        crate::security::SecurityDecision::Allow => 0,
+        _ => 2,
+    }
+}

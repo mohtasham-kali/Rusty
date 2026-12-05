@@ -6,6 +6,7 @@ pub mod memory;
 pub mod parser;
 pub mod python;
 pub mod runtime;
+pub mod security;
 
 pub use cache::AotCache;
 pub use lexer::Lexer;
@@ -13,6 +14,7 @@ pub use memory::{ArenaStats, LazyRange, MemoryArena, RustyValue};
 pub use parser::Parser;
 pub use python::PythonBridge;
 pub use runtime::{Environment, RustyRuntime};
+pub use security::{firewall_check, inspect_payload, RateLimiter, SecurityDecision};
 
 /// Compiles and executes a Rusty source string with optional AOT caching
 pub fn execute_source(

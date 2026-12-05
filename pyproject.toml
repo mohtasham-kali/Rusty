@@ -33,5 +33,6 @@ rusty-py-bridge = "rusty_py_bridge.cli:main"
 bindings = "bin"
 manifest-path = "rusty-cli/Cargo.toml"
 python-source = "rusty-py-bridge"
+module-name = "rusty_py_bridge"
 strip = true
 
