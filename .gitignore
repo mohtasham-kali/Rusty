@@ -5,4 +5,7 @@ legacy_tests/
 __pycache__/
 *.pyc
 *.rcache
+node_modules/
+*.vsix
+test_workspace/
 

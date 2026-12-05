@@ -35,4 +35,3 @@ async def main() {
     let report = await test_lazy_memory()
     print("Report:", report)
 }
-

@@ -13,7 +13,7 @@ struct MathAnalysis {
 
 async def analyze_numbers(limit: int) -> MathAnalysis {
     print("--- Python Ecosystem Interop Demo ---")
-    
+
     // Pure Rust accumulator
     let mut total = 0
     let mut i = 1
@@ -44,4 +44,3 @@ async def main() {
     let result = await analyze_numbers(100)
     print("Analysis Complete: Sqrt is", result.sqrt_val)
 }
-

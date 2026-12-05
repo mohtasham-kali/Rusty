@@ -133,6 +133,30 @@ jobs:
           name: rusty-vscode-vsix
           path: editors/vscode/*.vsix
 
+  prettier-plugin:
+    name: Prettier Plugin (.rusty)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        working-directory: editors/prettier-plugin-rusty
+        run: npm ci
+
+      - name: Run plugin tests
+        working-directory: editors/prettier-plugin-rusty
+        run: npm test
+
+      - name: Check example .rusty formatting
+        working-directory: editors/prettier-plugin-rusty
+        run: npx prettier --plugin=./index.js --check ../../examples/*.rusty
+
   installers:
     name: Validate Installer Scripts (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

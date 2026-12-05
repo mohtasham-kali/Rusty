@@ -49,4 +49,3 @@ async def main() {
     }
     await start_hybrid_service(config)
 }
-

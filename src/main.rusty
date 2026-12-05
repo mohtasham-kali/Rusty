@@ -1,5 +1,0 @@
-// Entry point for Rusty application
-
-async def main() {
-    print("Hello from Rusty!")
-}

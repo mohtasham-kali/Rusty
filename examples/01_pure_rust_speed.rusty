@@ -33,10 +33,10 @@ def compute_primes(limit: int) -> int {
 async def run_benchmark() -> BenchmarkResult {
     print("--- Pure Rust Execution (Zero Python Startup Overhead) ---")
     let t0 = time_now_ms()
-    
+
     let limit = 20000
     let primes = compute_primes(limit)
-    
+
     let t1 = time_now_ms()
     let elapsed = t1 - t0
 
@@ -54,4 +54,3 @@ async def main() {
     let res = await run_benchmark()
     print("Benchmark result:", res)
 }
-
