@@ -1,0 +1,15 @@
+severity:
+  - CRITICAL
+  - HIGH
+scan:
+  scanners:
+    - vuln
+    - secret
+    - misconfig
+  skip-dirs:
+    - target
+    - node_modules
+    - .rusty
+    - rusty-core/tests
+    - rusty-py-bridge/tests
+

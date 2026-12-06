@@ -1,0 +1,50 @@
+services:
+  rusty-api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: rusty-api
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    expose:
+      - "8000"
+    networks:
+      - rusty_internal
+
+  # Self-hosted Open-Source WAF & Reverse Proxy (BunkerWeb)
+  # Alternative: Chaitin SafeLine (https://waf.chaitin.com/)
+  bunkerweb:
+    image: bunkerity/bunkerweb:1.5.10
+    container_name: rusty-bunkerweb-waf
+    restart: unless-stopped
+    ports:
+      - "80:8080"
+      - "443:8443"
+    environment:
+      SERVER_NAME: "api.example.com"
+      SERVE_FILES: "no"
+      DISABLE_DEFAULT_SERVER: "yes"
+      USE_REVERSE_PROXY: "yes"
+      REVERSE_PROXY_URL: "/"
+      REVERSE_PROXY_HOST: "http://rusty-api:8000"
+      USE_MODSECURITY: "yes"
+      USE_MODSECURITY_CRS: "yes"
+      USE_LIMIT_REQ: "yes"
+      LIMIT_REQ_RATE: "20r/s"
+      USE_BAD_BEHAVIOR: "yes"
+      BAD_BEHAVIOR_STATUS_CODES: "400 401 403 404 429"
+      BAD_BEHAVIOR_THRESHOLD: "10"
+      BAD_BEHAVIOR_BAN_TIME: "3600"
+    networks:
+      - rusty_internal
+
+networks:
+  rusty_internal:
+    driver: bridge
+

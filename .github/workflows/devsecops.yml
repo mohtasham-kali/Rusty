@@ -61,6 +61,100 @@ jobs:
         with:
           category: "/language:${{ matrix.language }}"
 
+  semgrep:
+    name: Semgrep SAST
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run Semgrep OSS scan
+        run: |
+          python -m pip install --no-cache-dir semgrep
+          semgrep scan \
+            --config p/rust \
+            --config p/python \
+            --config p/javascript \
+            --config p/dockerfile \
+            --config p/kubernetes \
+            --config p/terraform \
+            --exclude target --exclude node_modules --exclude rusty-core/tests --exclude rusty-py-bridge/tests \
+            --sarif --output semgrep.sarif || true
+
+      - name: Upload Semgrep SARIF to GitHub Security
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: semgrep.sarif
+          category: "/semgrep"
+
+  trivy:
+    name: Trivy Vulnerability, IaC & SBOM Scan
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Trivy Filesystem & Dependency Scan (SARIF)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          trivy-config: trivy.yaml
+          format: sarif
+          output: trivy-fs.sarif
+
+      - name: Upload Trivy FS SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-fs.sarif
+          category: "/trivy-fs"
+
+      - name: Trivy IaC Scan (Docker, Kubernetes, Terraform)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          trivy-config: trivy.yaml
+          format: sarif
+          output: trivy-iac.sarif
+
+      - name: Upload Trivy IaC SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-iac.sarif
+          category: "/trivy-iac"
+
+      - name: Generate CycloneDX SBOM
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: cyclonedx
+          scanners: vuln
+          output: sbom.cdx.json
+
+      - name: Upload SBOM Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rusty-sbom-cyclonedx
+          path: sbom.cdx.json
+
   dependency-audit:
     name: Dependency Vulnerability Audit (Cargo, pip, npm)
     runs-on: ubuntu-latest
@@ -96,7 +190,7 @@ jobs:
         run: npm audit --audit-level=high
 
   secret-scan:
-    name: Secret Scanning (TruffleHog OSS)
+    name: Secret Scanning (Gitleaks & TruffleHog OSS)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout full history
@@ -104,11 +198,79 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Scan repository for leaked secrets
+      - name: Run Gitleaks OSS secret scan
+        run: |
+          GITLEAKS_VER="8.24.2"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VER}/gitleaks_${GITLEAKS_VER}_linux_x64.tar.gz" -o gitleaks.tar.gz
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks detect --source . --config .gitleaks.toml --no-banner --redact
+          rm -f gitleaks gitleaks.tar.gz
+
+      - name: Scan repository for verified secrets (TruffleHog OSS)
         uses: trufflesecurity/trufflehog@main
         with:
           path: ./
           extra_args: --only-verified
+
+  dast:
+    name: DAST (OWASP ZAP, Nuclei & Live WAF Probes)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Start FastAPI test target with RustyFirewallMiddleware
+        run: |
+          python -m pip install --no-cache-dir fastapi uvicorn ./rusty-py-bridge
+          cat <<'EOF' > /tmp/dast_app.py
+          from fastapi import FastAPI
+          from rusty_py_bridge import RustyFirewallMiddleware
+
+          app = FastAPI(title="Rusty DAST Target")
+          app.add_middleware(RustyFirewallMiddleware, max_requests=2000, window_seconds=60)
+
+          @app.get("/health")
+          def health():
+              return {"status": "ok"}
+
+          @app.get("/compute")
+          def compute(q: str = "safe"):
+              return {"query": q}
+          EOF
+          python -m uvicorn dast_app:app --app-dir /tmp --host 0.0.0.0 --port 8000 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null; then
+              echo "DAST server ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "DAST server failed to start" >&2
+          exit 1
+
+      - name: Run OWASP ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: "http://localhost:8000"
+          cmd_options: "-I"
+          allow_issue_writing: false
+
+      - name: Run ProjectDiscovery Nuclei Scan
+        uses: projectdiscovery/nuclei-action@v3
+        with:
+          target: "http://localhost:8000"
+          flags: "-severity critical,high"
+
+      - name: Verify live SQLi blocking (403)
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8000/compute?q=' OR 1=1 --")
+          echo "SQLi HTTP status: $code"
+          test "$code" = "403"
 
   security-tests:
     name: Firewall, Rate-Limit & SQLi Regression Tests
@@ -135,4 +297,3 @@ jobs:
 
       - name: Run Python ASGI Firewall Tests
         run: python -m unittest discover -s rusty-py-bridge/tests -p "test_firewall.py" -v
-

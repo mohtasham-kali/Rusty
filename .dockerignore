@@ -1,0 +1,12 @@
+target/
+.rusty/
+.git/
+.github/
+node_modules/
+__pycache__/
+*.pyc
+*.rcache
+*.vsix
+deploy/
+dist/
+

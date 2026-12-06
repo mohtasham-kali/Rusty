@@ -8,4 +8,9 @@ __pycache__/
 node_modules/
 *.vsix
 test_workspace/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
 

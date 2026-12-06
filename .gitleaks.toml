@@ -1,0 +1,14 @@
+title = "Rusty Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore test fixtures and lockfiles"
+paths = [
+  '''Cargo\.lock$''',
+  '''package-lock\.json$''',
+  '''rusty-core/tests/.*''',
+  '''rusty-py-bridge/tests/.*'''
+]
+
