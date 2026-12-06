@@ -97,7 +97,7 @@ jobs:
           Compress-Archive -Path "target/${{ matrix.target }}/release/rusty.exe", "target/${{ matrix.target }}/release/rusty-pm.exe", "assets/rusty.ico" -DestinationPath "dist/rusty-${{ matrix.target }}.zip"
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.target }}
           path: dist/*
@@ -121,7 +121,7 @@ jobs:
           npx --yes @vscode/vsce package --out ../../dist/
 
       - name: Upload .vsix artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-vscode
           path: dist/*.vsix
@@ -224,7 +224,7 @@ jobs:
           args: --out dist
 
       - name: Upload wheel artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: wheels-${{ matrix.target }}
           path: dist/*
